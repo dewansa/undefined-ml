@@ -68,6 +68,7 @@ if [ ! -f "$S/full" ]; then
   touch "$S/full"
 fi
 
+rm -f "$PUB/FAILED"
 # 5. Elo ladder on this pod (model on the GPU, Stockfish on the CPUs), then we are done.
 export CKPT="$R/full/final.pt" WORKERS=${WORKERS:-12} DEVICE=cuda
 if [ ! -f "$S/ladder" ]; then
