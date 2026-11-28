@@ -53,6 +53,8 @@ def legal_by_ply(run: str) -> list[dict[str, object]]:
 def sweep(prefix: str) -> list[dict[str, float]]:
     out = []
     for d in sorted(RUNS.glob(f"{prefix}*")):
+        if not (d / "scalars.jsonl").exists():
+            continue
         rows = [json.loads(line) for line in (d / "scalars.jsonl").read_text().splitlines()]
         val = [r for r in rows if "val/loss" in r]
         train = [r["train/loss"] for r in rows if "train/loss" in r]
@@ -101,6 +103,19 @@ def next_move_demo(checkpoint: str | None) -> list[dict[str, object]]:
                 board.push_uci(moves[ply])
                 ids.append(vocab.token_to_id[moves[ply]])
     return steps
+
+
+def samples(run: str) -> list[dict[str, object]]:
+    """Self-play samples written at each evaluation: [{step, games: [text, ...]}]."""
+    path = RUNS / run / "samples.txt"
+    if not path.exists():
+        return []
+    out: list[dict[str, object]] = []
+    for block in path.read_text().strip().split("\n\n"):
+        lines = block.strip().splitlines()
+        if lines and lines[0].startswith("step "):
+            out.append({"step": int(lines[0].split()[1]), "games": [g.strip() for g in lines[1:]]})
+    return out
 
 
 def load_json(path: Path) -> object:
@@ -154,6 +169,7 @@ def main() -> None:
         "full": read_scalars(args.full_run, full_keys, every=2),
         "full_status": load_json(RUNS / args.full_run / "status.json"),
         "full_legal_by_ply": legal_by_ply(args.full_run),
+        "samples": samples(args.full_run) or samples("smoke_full"),
         "ladder": load_json(RUNS / "ladder/ladder.json"),
         "ladder_cond": load_json(RUNS / "ladder/cond.json"),
         "costs": load_json(RUNS / "costs.json"),

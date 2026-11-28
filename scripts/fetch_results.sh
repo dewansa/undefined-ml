@@ -3,7 +3,7 @@
 # Usage: scripts/fetch_results.sh <pod-id>
 set -uo pipefail
 B="https://$1-8000.proxy.runpod.net"
-get() { mkdir -p "$(dirname "$2")"; curl -sf --max-time 60 "$B/$1" -o "$2.tmp" && mv "$2.tmp" "$2" || rm -f "$2.tmp"; }
+get() { curl -sf --max-time 120 "$B/$1" -o "/tmp/fetch.$$" && mkdir -p "$(dirname "$2")" && mv "/tmp/fetch.$$" "$2"; rm -f "/tmp/fetch.$$"; }
 get data_stats.json runs/data/data_stats_2026-10.json
 get plan.json runs/full/plan.json
 get plan_args.txt runs/full/plan_args.txt

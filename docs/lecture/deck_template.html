@@ -40,6 +40,7 @@ code, .mono { font-family: var(--mono); font-size: .92em; }
 .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 2.5cqw; flex: 1; min-height: 0; }
 .cols.w37 { grid-template-columns: 3fr 7fr; } .cols.w46 { grid-template-columns: 4fr 6fr; } .cols.w64 { grid-template-columns: 6fr 4fr; }
 .cols > * { min-width: 0; min-height: 0; }
+.cols > table { align-self: start; }
 .fig { position: relative; min-height: 0; flex: 1; display: flex; flex-direction: column; gap: .6cqw; }
 .fig svg { width: 100%; height: 100%; display: block; overflow: visible; }
 .chart { flex: 1; min-height: 0; }
@@ -476,6 +477,15 @@ table.t td.num { font-variant-numeric: tabular-nums; text-align: right; font-fam
   <h2>Smoke test: does the full config work, how fast is it, does resume work?</h2>
   <div class="stat-row" id="smoke-stats"></div>
   <div class="cols"><div class="fig"><h3>Throughput (real tokens/s)</h3><div class="chart" id="smoke-tps"></div></div><div style="display:grid;gap:1cqw;align-content:start" id="smoke-notes"></div></div>
+</section>
+
+<!-- 19b ───────────────────────────────────────────────────────────── -->
+<section class="slide" data-title="Self-play samples">
+  <div class="eyebrow">Part 7 · monitoring · what the raw model writes</div>
+  <h2>Let the model play both sides, with no legal-move mask, until it makes an illegal move</h2>
+  <div class="controls"><label>training step <input type="range" id="smp-step" min="0" max="0" step="1" value="0"></label><span class="mono" id="smp-label"></span></div>
+  <div id="smp-games" style="display:grid;gap:1.2cqw;align-content:start;flex:1"></div>
+  <p class="caption">Sampled at temperature 1 with the Elo tokens set to 1500 and 2200. Each line ends with how the game stopped. Early in training it fails at once; later it plays recognisable openings, then much longer legal games.</p>
 </section>
 
 <!-- 20 ────────────────────────────────────────────────────────────── -->
@@ -926,7 +936,17 @@ function renderSmoke() {
   const med = (a) => { const v = a.map(p => p[1]).sort((x, y) => x - y); return v.length ? v[Math.floor(v.length / 2)] : null; };
   document.getElementById("smoke-stats").innerHTML = [[tps.length ? kfmt(med(tps)) : "–", "real tokens / s (median)"], [mem.length ? fmt(Math.max(...mem.map(p => p[1])), 1) + " GB" : "–", "peak GPU memory of 80 GB"], [padf.length ? pct(med(padf), 0) : "–", "padding in a batch"], [st ? "✓ step " + st.step : "–", "stopped at 150, resumed to 300"]].map(([a, b]) => `<div class="stat"><b>${a}</b><span>${b}</span></div>`).join("");
   lineChart(document.getElementById("smoke-tps"), { series: [{ name: "tokens/s", points: tps, color: css("--accent") }], xLabel: "step", yLabel: "tokens/s", yMin: 0, yFmt: kfmt });
-  const plan = DATA.plan; document.getElementById("smoke-notes").innerHTML = plan ? `<p class="small">Measured ${fmt(plan.sec_per_step, 3)} s per step for the full model, including compile and evaluation. With a ${plan.minutes_budget}-minute budget that gives <b>${plan.max_steps.toLocaleString()} steps</b> ≈ ${kfmt(plan.max_steps * 110000)} tokens.</p><p class="small muted">The first step after start or resume is slow while torch.compile builds kernels.</p>` : `<p class="small muted">Waiting for the smoke test.</p>`;
+  const plan = DATA.plan;
+  document.getElementById("smoke-notes").innerHTML = `<p class="small">The two dips (steps 25 and 175) are <code>torch.compile</code> building kernels, at the start and again after the resume.</p><p class="small">Validation after 300 steps (23M tokens, about 2 minutes): loss 7.72 → 3.50, unmasked legal rate 0.3% → 80%.</p>` + (plan ? `<p class="small">Planning the full run: ${fmt(plan.sec_per_step, 3)} s per step at steady state, so ${plan.minutes_budget} minutes (minus ${plan.overhead_minutes} for compile, evals and checkpoints) gives <b>${plan.max_steps.toLocaleString()} steps</b> ≈ ${kfmt(plan.max_steps * plan.real_tokens_per_step)} tokens.</p>` : "");
+}
+
+// ---------- self-play samples ----------
+function renderSamples() {
+  const S = DATA.samples || [], box = document.getElementById("smp-games"), sl = document.getElementById("smp-step");
+  if (!S.length) return pending(box, "Waiting for samples");
+  sl.max = S.length - 1; if (!sl.dataset.init) { sl.value = S.length - 1; sl.dataset.init = 1; }
+  const s = S[+sl.value]; document.getElementById("smp-label").textContent = `step ${s.step.toLocaleString()}`;
+  box.innerHTML = s.games.map((g, i) => { const m = g.match(/^(.*?)\s*\[(.*)\]$/) || [null, g, ""]; const moves = m[1] ? m[1].split(" ") : []; return `<div><div class="caption">Elo token ${i ? 2200 : 1500} · ${m[2]}</div><div class="tokens" style="font-size:1.05cqw">${moves.map(t => `<span class="tok">${t}</span>`).join("")}<span class="tok special">✗</span></div></div>`; }).join("");
 }
 
 // ---------- slide 20: status ----------
@@ -979,7 +999,7 @@ function renderCosts() {
 // ---------- navigation ----------
 const slides = [...document.querySelectorAll(".slide")]; let cur = 0;
 const jump = document.getElementById("jump"); slides.forEach((s, i) => jump.appendChild(new Option(`${i + 1}. ${s.dataset.title}`, i)));
-const renderers = { "Title": initTitle, "What a language model does": renderNextMove, "Tokenization": () => renderVocab(), "Elo markers": renderElo, "Data pipeline": renderFunnel, "Game length and batching": renderPad, "Architecture": renderArch, "RMSNorm": renderNorm, "SwiGLU": renderAct, "RoPE": renderRope, "Causal attention and the loss mask": () => renderMask(), "Training recipe": renderRecipe, "Scale up gradually": renderSteps, "CPU dev run": renderDev, "Learning-rate sweeps": renderSweeps, "GPU smoke test": renderSmoke, "Monitoring": renderStatus, "Full run: loss and accuracy": renderFull, "Legal rate by game phase": renderFull, "Elo ladder": renderLadder, "Strength vs conditioned Elo": renderCond, "Cost and lessons": renderCosts };
+const renderers = { "Title": initTitle, "What a language model does": renderNextMove, "Tokenization": () => renderVocab(), "Elo markers": renderElo, "Data pipeline": renderFunnel, "Game length and batching": renderPad, "Architecture": renderArch, "RMSNorm": renderNorm, "SwiGLU": renderAct, "RoPE": renderRope, "Causal attention and the loss mask": () => renderMask(), "Training recipe": renderRecipe, "Scale up gradually": renderSteps, "CPU dev run": renderDev, "Learning-rate sweeps": renderSweeps, "GPU smoke test": renderSmoke, "Monitoring": renderStatus, "Self-play samples": renderSamples, "Full run: loss and accuracy": renderFull, "Legal rate by game phase": renderFull, "Elo ladder": renderLadder, "Strength vs conditioned Elo": renderCond, "Cost and lessons": renderCosts };
 function show(i) { cur = Math.max(0, Math.min(slides.length - 1, i)); slides.forEach((s, j) => s.classList.toggle("active", j === cur)); jump.value = cur; document.getElementById("count").textContent = `${cur + 1} / ${slides.length}`; try { history.replaceState(null, "", "#s" + (cur + 1)); } catch (e) {} (renderers[slides[cur].dataset.title] || (() => {}))(); }
 document.getElementById("prev").onclick = () => show(cur - 1); document.getElementById("next").onclick = () => show(cur + 1); jump.onchange = () => show(+jump.value);
 document.addEventListener("keydown", (e) => { if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return; if (e.key === "ArrowRight" || e.key === "PageDown" || e.key === " ") { e.preventDefault(); show(cur + 1); } if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); show(cur - 1); } });
@@ -991,6 +1011,7 @@ document.getElementById("pad-random").onclick = () => { padMode = "random"; rend
 document.getElementById("rope-shift").onclick = () => { const m = document.getElementById("rope-m"), n = document.getElementById("rope-n"); m.value = Math.min(40, +m.value + 5); n.value = Math.min(40, +n.value + 5); renderRope(); };
 ["lr-warm", "lr-min"].forEach(id => document.getElementById(id).oninput = renderRecipe);
 document.getElementById("ply-step").oninput = renderPly;
+document.getElementById("smp-step").oninput = renderSamples;
 window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => show(cur));
 new MutationObserver(() => show(cur)).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 const start = parseInt((location.hash.match(/^#s(\d+)$/) || [])[1] || "1", 10) - 1; show(isNaN(start) ? 0 : start);
