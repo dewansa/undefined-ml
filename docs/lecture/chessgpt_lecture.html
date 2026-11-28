@@ -368,10 +368,37 @@ table.t td.num { font-variant-numeric: tabular-nums; text-align: right; font-fam
   </div>
 </section>
 
+<!-- 16b ───────────────────────────────────────────────────────────── -->
+<section class="slide" data-title="Bugs caught early">
+  <div class="eyebrow">Part 5 · how we know the run is healthy</div>
+  <h2>Three bugs caught before they cost GPU time</h2>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:2cqw;flex:1">
+    <div style="display:grid;gap:.8cqw;align-content:start;border-top:3px solid var(--warn);padding-top:1cqw">
+      <h3>Out of memory, every 50 steps</h3>
+      <p class="small">Batches had a fixed 1,536 games. Sorting by length puts the longest games together, so one batch in 50 would hold 1,536 × 256 tokens, about 100–190 GB of activations on an 80 GB GPU.</p>
+      <p class="small"><b>Found by:</b> both independent reviewers, from reading the code.</p>
+      <p class="small"><b>Fix:</b> a fixed <i>token</i> budget per batch, plus a test that asserts it.</p>
+    </div>
+    <div style="display:grid;gap:.8cqw;align-content:start;border-top:3px solid var(--warn);padding-top:1cqw">
+      <h3>Error pages inside the dataset</h3>
+      <p class="small">Three of eight parallel downloads were refused, and <code>curl</code> saved the 162-byte error message as data. The archive would have decompressed only up to the first error: a fifth of the data, with no error shown.</p>
+      <p class="small"><b>Found by:</b> checking file sizes on the status page.</p>
+      <p class="small"><b>Fix:</b> <code>curl --fail</code>, exact size checks per part, resume, repair.</p>
+    </div>
+    <div style="display:grid;gap:.8cqw;align-content:start;border-top:3px solid var(--gold);padding-top:1cqw">
+      <h3>Half the GPU time unused</h3>
+      <p class="small">The planner timed whole runs, including compilation and evaluation, so it overestimated seconds per step and would have planned a run that ends at about 55% of the paid-for time.</p>
+      <p class="small"><b>Found by:</b> the ML reviewer.</p>
+      <p class="small"><b>Fix:</b> plan from steady-state throughput plus a fixed overhead allowance.</p>
+    </div>
+  </div>
+  <p class="caption">Lesson: plan memory for the <i>largest</i> batch, verify every download, and measure before you extrapolate.</p>
+</section>
+
 <!-- 17 ────────────────────────────────────────────────────────────── -->
 <section class="slide" data-title="CPU dev run">
   <div class="eyebrow">Part 6 · results · stage 1 of the ladder</div>
-  <h2>On a laptop CPU: 1M parameters, 3 minutes, and it already learns the rules</h2>
+  <h2>On 4 CPU cores: 1M parameters, a few minutes, and it already learns the rules</h2>
   <div class="cols">
     <div class="fig"><h3>Loss</h3><div class="chart" id="dev-loss"></div></div>
     <div class="fig"><h3>Legal rate of the top move (no masking) by game phase</h3><div class="chart" id="dev-legal"></div></div>
@@ -494,7 +521,7 @@ uv run chessgpt-play --checkpoint chessgpt.pt --web
     <div style="display:grid;gap:1cqw;align-content:start">
       <h3>Things to try with the audience</h3>
       <ul class="small">
-        <li>Play a main-line opening: it knows thousands of them.</li>
+        <li>Play a main-line opening: it has seen these thousands of times.</li>
         <li>Play a weird move on move 3: now it is off-book and has to "see" the board.</li>
         <li>Leave a piece hanging: does it take it?</li>
         <li>Reach a long endgame: watch the top-move confidence drop.</li>
@@ -543,7 +570,7 @@ function lineChart(container, { series, xLabel = "", yLabel = "", yMin, yMax, xM
   container.innerHTML = "";
   const all = series.flatMap(s => s.points);
   if (!all.length) return pending(container, "Waiting for data");
-  const W = 600, H = 340, m = { l: 58, r: 16, t: 12, b: 44 };
+  const W = 600, H = 340, m = { l: 62, r: 16, t: 30, b: 44 };
   const tx = (v) => logX ? Math.log10(v) : v;
   const xs = all.map(p => tx(p[0])), ys = all.map(p => p[1]);
   const x0 = xMin != null ? tx(xMin) : Math.min(...xs), x1 = xMax != null ? tx(xMax) : Math.max(...xs);
@@ -558,7 +585,7 @@ function lineChart(container, { series, xLabel = "", yLabel = "", yMin, yMax, xM
   for (const v of xt) { if (tx(v) < x0 - 1e-9 || tx(v) > x1 + 1e-9) continue; el("text", { x: X(v), y: H - m.b + 18, "text-anchor": "middle", fill: muted, "font-size": 12, "font-family": "IBM Plex Mono, monospace" }, svg).textContent = xFmt(v); }
   el("line", { x1: m.l, x2: W - m.r, y1: H - m.b, y2: H - m.b, stroke: muted }, svg);
   el("text", { x: (m.l + W - m.r) / 2, y: H - 6, "text-anchor": "middle", fill: muted, "font-size": 12 }, svg).textContent = xLabel;
-  el("text", { x: 14, y: (m.t + H - m.b) / 2, "text-anchor": "middle", fill: muted, "font-size": 12, transform: `rotate(-90 14 ${(m.t + H - m.b) / 2})` }, svg).textContent = yLabel;
+  el("text", { x: 12, y: (m.t + H - m.b) / 2, "text-anchor": "middle", fill: muted, "font-size": 12, transform: `rotate(-90 12 ${(m.t + H - m.b) / 2})` }, svg).textContent = yLabel;
   if (extra) extra(svg, X, Y, { W, H, m });
   for (const s of series) {
     if (!s.points.length) continue;
@@ -570,7 +597,7 @@ function lineChart(container, { series, xLabel = "", yLabel = "", yMin, yMax, xM
   }
   // legend
   let lx = m.l + 6;
-  for (const s of series) { if (!s.name) continue; el("rect", { x: lx, y: m.t + 2, width: 14, height: 4, fill: s.color }, svg); const t = el("text", { x: lx + 18, y: m.t + 8, fill: ink, "font-size": 12 }, svg); t.textContent = s.name; lx += 30 + s.name.length * 6.6; }
+  for (const s of series) { if (!s.name) continue; el("rect", { x: lx, y: 6, width: 14, height: 4, fill: s.color }, svg); const t = el("text", { x: lx + 18, y: 12, fill: ink, "font-size": 12 }, svg); t.textContent = s.name; lx += 30 + s.name.length * 6.6; }
   // hover
   const tip = h("div", { class: "tip", hidden: "" }); container.style.position = "relative"; container.appendChild(tip);
   const cross = el("line", { y1: m.t, y2: H - m.b, stroke: muted, "stroke-dasharray": "3 3", visibility: "hidden" }, svg);
@@ -819,7 +846,7 @@ function renderDev() {
   lineChart(document.getElementById("dev-loss"), { series: [{ name: "train", points: d["train/loss"] || [], color: css("--muted"), width: 1.2 }, { name: "validation", points: d["val/loss"] || [], color: css("--accent"), markers: true }], xLabel: "step", yLabel: "cross-entropy (nats)" });
   lineChart(document.getElementById("dev-legal"), { series: bucketSeries(DATA.dev_legal_by_ply || []), xLabel: "step", yLabel: "legal rate", yMin: 0, yMax: 1, yFmt: (v) => pct(v, 0) });
   const v = d["val/legal_rate"] || [], t = d["val/top1"] || [];
-  if (v.length) document.getElementById("dev-caption").textContent = `4 layers × 128 wide, 1.1M parameters, 1,500 steps of 32 games on 4 CPU cores. Validation legal rate ${pct(v[0][1])} → ${pct(v[v.length - 1][1])}; top-1 agreement with the human ${pct(t[t.length - 1][1])}. Early plies are learned first (openings), late plies last.`;
+  if (v.length) document.getElementById("dev-caption").textContent = `4 layers × 128 wide, 1.1M parameters, 1,500 steps of 32 games, on 4 CPU cores. Validation legal rate ${pct(v[0][1])} → ${pct(v[v.length - 1][1])}; top-1 agreement with the human ${pct(t[t.length - 1][1])}. Early plies are learned first (openings), late plies last.`;
 }
 
 // ---------- slide 18: sweeps ----------
@@ -893,8 +920,8 @@ function renderCosts() {
 // ---------- navigation ----------
 const slides = [...document.querySelectorAll(".slide")]; let cur = 0;
 const jump = document.getElementById("jump"); slides.forEach((s, i) => jump.appendChild(new Option(`${i + 1}. ${s.dataset.title}`, i)));
-const renderers = { 0: initTitle, 1: renderNextMove, 3: () => renderVocab(), 4: renderElo, 5: renderFunnel, 6: renderPad, 7: renderArch, 9: renderNorm, 10: renderAct, 11: renderRope, 12: () => renderMask(), 13: renderRecipe, 14: renderSteps, 16: renderDev, 17: renderSweeps, 18: renderSmoke, 19: renderStatus, 20: renderFull, 21: renderFull, 22: renderLadder, 23: renderCond, 24: renderCosts };
-function show(i) { cur = Math.max(0, Math.min(slides.length - 1, i)); slides.forEach((s, j) => s.classList.toggle("active", j === cur)); jump.value = cur; document.getElementById("count").textContent = `${cur + 1} / ${slides.length}`; try { history.replaceState(null, "", "#s" + (cur + 1)); } catch (e) {} (renderers[cur] || (() => {}))(); }
+const renderers = { "Title": initTitle, "What a language model does": renderNextMove, "Tokenization": () => renderVocab(), "Elo markers": renderElo, "Data pipeline": renderFunnel, "Game length and batching": renderPad, "Architecture": renderArch, "RMSNorm": renderNorm, "SwiGLU": renderAct, "RoPE": renderRope, "Causal attention and the loss mask": () => renderMask(), "Training recipe": renderRecipe, "Scale up gradually": renderSteps, "CPU dev run": renderDev, "Learning-rate sweeps": renderSweeps, "GPU smoke test": renderSmoke, "Monitoring": renderStatus, "Full run: loss and accuracy": renderFull, "Legal rate by game phase": renderFull, "Elo ladder": renderLadder, "Strength vs conditioned Elo": renderCond, "Cost and lessons": renderCosts };
+function show(i) { cur = Math.max(0, Math.min(slides.length - 1, i)); slides.forEach((s, j) => s.classList.toggle("active", j === cur)); jump.value = cur; document.getElementById("count").textContent = `${cur + 1} / ${slides.length}`; try { history.replaceState(null, "", "#s" + (cur + 1)); } catch (e) {} (renderers[slides[cur].dataset.title] || (() => {}))(); }
 document.getElementById("prev").onclick = () => show(cur - 1); document.getElementById("next").onclick = () => show(cur + 1); jump.onchange = () => show(+jump.value);
 document.addEventListener("keydown", (e) => { if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return; if (e.key === "ArrowRight" || e.key === "PageDown" || e.key === " ") { e.preventDefault(); show(cur + 1); } if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); show(cur - 1); } });
 document.getElementById("nm-prev").onclick = () => { nmPly--; renderNextMove(); }; document.getElementById("nm-next").onclick = () => { nmPly++; renderNextMove(); };
