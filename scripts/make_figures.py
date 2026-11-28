@@ -103,7 +103,7 @@ def lr_sweep() -> None:
     ]:
         pts = []
         for d in sorted(RUNS.glob(prefix + "*")):
-            x, y = series(scalars(d.name), "val/loss")
+            _, y = series(scalars(d.name), "val/loss")
             if y:
                 pts.append((float(d.name.removeprefix(prefix)), y[-1]))
         if pts:
