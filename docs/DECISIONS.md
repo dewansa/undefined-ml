@@ -211,3 +211,7 @@ Each entry: the decision, the evidence or prior work behind it, and what would c
 | 18 | code | minor | Counter race in prepare_data (feeder thread) | Accepted: affects only funnel counts by a few games |
 | 19 | ML | medium | 5–14 epochs over 10M games | Partly addressed: watch train/val gap; more data is the first lever for Stage 2 |
 | 20 | code | — | Readability: magic offsets `pos = ply + 2` | **Fixed**: written as `NUM_PREFIX - 1 + ply`, with a comment |
+| 21 | ML (30% check) | medium | Run will finish in ~86 of 120 min: real throughput ≈ 690K tok/s vs 456K planned. The smoke test had 24% padding and compile dips, the full data 15% | **Left as is**: changing max_steps mid-run would distort the cosine schedule, and finishing early helps the deadline. Planner lesson recorded |
+| 22 | ML (30% check) | low | Top-1 gains flattening (+0.6, +0.3, +0.1 pp per 1K steps) while LR is still 85% of peak | Expected; the cosine decay should add 1–2 pp. No action |
+| 23 | ML (30% check) | none | No overfitting: val − train ≈ 0 (e.g. 11K: 1.646 vs 1.654); nothing at the epoch boundary (~8.7K) | Let it finish. Roll-back thresholds adopted: val − train > +0.03 twice, or val rising twice while LR > 3e-4 |
+| 24 | ML (30% check) | risk | Model emits `<eos>` mid-game ("resigns") | Already handled: play and ladder mask the output to legal moves only, which excludes `<eos>` |

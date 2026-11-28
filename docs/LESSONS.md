@@ -78,4 +78,18 @@ Kept up to date during the run. Each entry: what happened, why, and what to tell
    - Its self-play samples already contain real opening theory, such as a Sicilian with
      g6 (an Accelerated Dragon setup), before it can track a full game.
 
+11. **Smoke-test throughput underestimated the full run by a third.**
+    - The smoke test ran 300 steps on a 2M-game snapshot: 456K tokens/s at 24% padding,
+      with two compile pauses.
+    - The full run settled at about 690K tokens/s at 15% padding, so the planned 40K steps
+      take about 86 minutes, not 114.
+    - *For students:* measure throughput over a longer window, on the same data, before
+      fixing a schedule. Or define the schedule by wall-clock time, not steps.
+
+12. **The model learned to resign.**
+    - Unmasked self-play games end with `<eos>` in positions that are not checkmate, because
+      most human games end by resignation or timeout.
+    - The legal-move mask makes this harmless at play time, but it is a nice example of a
+      language model learning the *distribution of the data*, not the rules of chess.
+
 (More entries will be added from the full run and the ladder.)
