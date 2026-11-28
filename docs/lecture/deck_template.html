@@ -599,13 +599,13 @@ table.t td.num { font-variant-numeric: tabular-nums; text-align: right; font-fam
 
 <section class="slide" data-title="Live demo">
   <div class="eyebrow">Part 9 · live demo</div>
-  <h2>Play against it: a 51M-parameter model, on a laptop CPU</h2>
+  <h2>Play against it: a 52M-parameter model, on a laptop CPU (about 40 ms per move)</h2>
   <div class="cols">
     <div style="display:grid;gap:1cqw;align-content:start">
       <pre class="mono" style="font-size:1.3cqw;background:var(--bg);padding:1.2cqw;border-radius:6px;margin:0;white-space:pre-wrap">git clone https://github.com/dewansa/undefined-ml
 cd undefined-ml &amp;&amp; uv sync --extra cpu
-# download the checkpoint (see README)
-uv run chessgpt-play --checkpoint chessgpt.pt --web
+# copy chessgpt_full_fp16.pt into this folder (see README)
+uv run chessgpt-play --checkpoint chessgpt_full_fp16.pt --web
 # → open http://localhost:8765</pre>
       <ul class="small">
         <li>Click a piece, then a square. The side panel shows the model's top moves and their probabilities.</li>
