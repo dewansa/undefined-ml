@@ -9,6 +9,7 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from matplotlib.figure import Figure
 
 ROOT = Path(__file__).resolve().parents[1]
 RUNS, FIG = ROOT / "runs", ROOT / "docs/figures"
@@ -31,7 +32,7 @@ def series(rows: list[dict], key: str) -> tuple[list[int], list[float]]:
     return [p[0] for p in pts], [p[1] for p in pts]
 
 
-def save(fig: plt.Figure, name: str) -> None:
+def save(fig: Figure, name: str) -> None:
     FIG.mkdir(parents=True, exist_ok=True)
     fig.tight_layout()
     fig.savefig(FIG / name, dpi=150)
