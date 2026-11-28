@@ -143,9 +143,7 @@ def summarize(
         "total_moves": int(lengths.sum()),
         "length_percentiles": {str(p): float(np.percentile(lengths, p)) for p in pct},
         "length_mean": float(lengths.mean()),
-        "avg_elo_percentiles": {
-            str(p): float(np.percentile(avg_elo, p)) for p in [1, 10, 50, 90, 99]
-        },
+        "avg_elo_percentiles": {str(p): float(np.percentile(avg_elo, p)) for p in [1, 10, 50, 90, 99]},
         "avg_elo_histogram_100": {
             str(int(k)): int(v)
             for k, v in zip(*np.unique(avg_elo // 100 * 100, return_counts=True), strict=True)
@@ -159,12 +157,8 @@ def summarize(
 
 
 def main() -> None:
-    p = argparse.ArgumentParser(
-        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
-    )
-    p.add_argument(
-        "--pgn", required=True, help=".pgn or .pgn.zst file (may be a truncated download)"
-    )
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--pgn", required=True, help=".pgn or .pgn.zst file (may be a truncated download)")
     p.add_argument("--out", required=True, type=Path)
     p.add_argument("--workers", type=int, default=4)
     p.add_argument("--max-games", type=int, default=None, help="stop after keeping this many games")

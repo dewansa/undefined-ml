@@ -16,6 +16,8 @@ cd /root/code
 export PATH="$HOME/.local/bin:$PATH"
 command -v uv > /dev/null || pip install -q uv > "$PUB/setup.log" 2>&1
 EXTRA=cpu; command -v nvidia-smi > /dev/null && EXTRA=cu128
+# Keep the virtualenv and uv cache on the network volume so pod restarts are fast.
+export UV_PROJECT_ENVIRONMENT=/workspace/venv-$EXTRA UV_CACHE_DIR=/workspace/uv-cache UV_LINK_MODE=copy
 uv sync --extra "$EXTRA" >> "$PUB/setup.log" 2>&1
 echo "setup done extra=$EXTRA" >> "$PUB/setup.log"
 

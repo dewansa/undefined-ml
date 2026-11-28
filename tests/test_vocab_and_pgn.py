@@ -100,6 +100,6 @@ def test_parse_game_filters() -> None:
         "termination"
     )
     assert parse_game(RawGame(headers, "1. e4 e5 2. Nf3 1-0"), cfg) == "too_short"
-    assert parse_game(
-        RawGame(headers, "1. e4 e5 2. Ke3 Nc6 3. a3 a6 4. b3 b6 5. c3 c6 1-0"), cfg
-    ) == ("illegal_or_unparseable")
+    assert parse_game(RawGame(headers, "1. e4 e5 2. Ke3 Nc6 3. a3 a6 4. b3 b6 5. c3 c6 1-0"), cfg) == (
+        "illegal_or_unparseable"
+    )

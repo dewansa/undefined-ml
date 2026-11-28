@@ -1,0 +1,19 @@
+# Small model for learning-rate sweeps (~6M params, 8 layers x 256).
+[model]
+n_layer = 8
+n_head = 8
+d_model = 256
+max_seq_len = 256
+
+[data]
+path = "/workspace/data/full"
+games_per_batch = 512
+
+[train]
+lr = 1e-3
+warmup_steps = 100
+max_steps = 1500
+log_interval = 25
+eval_interval = 500
+eval_games = 300
+ckpt_interval = 100000
