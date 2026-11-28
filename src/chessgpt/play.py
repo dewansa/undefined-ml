@@ -10,14 +10,20 @@ moves and special tokens. To play, we
 4. play the argmax (or sample with a temperature; the Elo ladder samples the first few
    plies of its opening book at temperature 1 for variety).
 
-Run ``uv run chessgpt-play --checkpoint model.pt`` to play in the terminal, or add
-``--web`` for a clickable board in the browser (CPU is plenty fast).
+Run ``uv run chessgpt-play`` to play the released model in the terminal, or add ``--web``
+for a clickable board in the browser (CPU is plenty fast). Without ``--checkpoint`` the
+released weights are downloaded once from GitHub and cached; ``--checkpoint model.pt``
+plays one of your own checkpoints instead.
 """
 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
+import os
+import sys
+import urllib.request
 from dataclasses import dataclass
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
@@ -39,8 +45,52 @@ def legal_move_mask(board: chess.Board, vocab: Vocab) -> Tensor:
     return mask
 
 
-def load_model(checkpoint: str | Path, device: str = "cpu") -> tuple[GPT, Vocab]:
-    ckpt = torch.load(checkpoint, map_location=device, weights_only=False)
+# The trained Stage 1 model, attached to a GitHub release (see README).
+RELEASE_URL = "https://github.com/dewansa/undefined-ml/releases/download/stage1-model/chessgpt_full_fp16.pt"
+RELEASE_SHA256 = "5100dc5332510cbdf75b0295c41ffecff57c0735edcec4b772a18f9be55d4945"
+
+
+def _sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def download_release_checkpoint() -> Path:
+    """Download the released checkpoint once (107 MB) and return its cached path.
+
+    The file is checked against a fixed sha256, so a truncated or altered download is
+    never loaded.
+    """
+    cache = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "chessgpt"
+    path = cache / Path(RELEASE_URL).name
+    if path.exists() and _sha256(path) == RELEASE_SHA256:
+        return path
+    cache.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".part")
+    print(f"downloading the trained model to {path}")
+
+    def progress(blocks: int, block_size: int, total: int) -> None:
+        if total > 0:
+            done = min(blocks * block_size, total)
+            print(f"\r  {done / 1e6:5.0f} / {total / 1e6:.0f} MB", end="", file=sys.stderr)
+
+    urllib.request.urlretrieve(RELEASE_URL, tmp, reporthook=progress)
+    print(file=sys.stderr)
+    if _sha256(tmp) != RELEASE_SHA256:
+        tmp.unlink()
+        raise RuntimeError(f"checksum mismatch for {RELEASE_URL}; try again")
+    tmp.replace(path)
+    return path
+
+
+def load_model(checkpoint: str | Path, device: str = "cpu", weights_only: bool = False) -> tuple[GPT, Vocab]:
+    # Full training checkpoints also hold Python/numpy RNG state, which needs
+    # weights_only=False. Exported checkpoints (like the released one) are plain tensors, so
+    # files from the internet are loaded with weights_only=True: no arbitrary unpickling.
+    ckpt = torch.load(checkpoint, map_location=device, weights_only=weights_only)
     model = GPT(GPTConfig(**ckpt["model_config"]))
     model.load_state_dict(ckpt["model"])
     model.to(device).eval()
@@ -237,14 +287,20 @@ def serve_web(player: ModelPlayer, port: int) -> None:
 
 def main() -> None:
     p = argparse.ArgumentParser(description="Play against a ChessGPT checkpoint.")
-    p.add_argument("--checkpoint", required=True)
+    p.add_argument(
+        "--checkpoint",
+        help="a local .pt file; default: download the released model (107 MB, cached)",
+    )
     p.add_argument("--elo", type=int, default=2000, help="rating token given to both players")
     p.add_argument("--color", choices=["white", "black"], default="white", help="your color")
     p.add_argument("--temperature", type=float, default=0.0)
     p.add_argument("--web", action="store_true", help="serve a clickable board on localhost")
     p.add_argument("--port", type=int, default=8765)
     args = p.parse_args()
-    model, vocab = load_model(args.checkpoint)
+    if args.checkpoint:
+        model, vocab = load_model(args.checkpoint)
+    else:
+        model, vocab = load_model(download_release_checkpoint(), weights_only=True)
     player = ModelPlayer(model, vocab, args.elo, args.elo, args.temperature)
     if args.web:
         serve_web(player, args.port)

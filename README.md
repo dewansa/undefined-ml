@@ -11,6 +11,7 @@ justified in [`docs/DECISIONS.md`](docs/DECISIONS.md).
 
 | | |
 |---|---|
+| Trained model (107 MB) | [`stage1-model` release](https://github.com/dewansa/undefined-ml/releases/tag/stage1-model): play it with `uv run chessgpt-play --web`, see [below](#play-against-the-trained-model) |
 | Lecture deck (interactive) | [`docs/lecture/chessgpt_lecture.html`](docs/lecture/chessgpt_lecture.html), open it in a browser |
 | Results | [`docs/STAGE1_REPORT.md`](docs/STAGE1_REPORT.md) |
 | Every run, its cost and metrics | [`docs/RUNS.md`](docs/RUNS.md) |
@@ -37,7 +38,64 @@ checkpoint
 ladder.py: matches vs Stockfish UCI_Elo levels → Elo estimate with confidence interval
 ```
 
-## Quick start (laptop, CPU)
+## Play against the trained model
+
+The trained 52M-parameter model scores 55% against Stockfish 1500 with no search at all.
+You can play it on a laptop; no GPU is needed.
+
+You need [`uv`](https://docs.astral.sh/uv/getting-started/installation/)
+(`curl -LsSf https://astral.sh/uv/install.sh | sh` on macOS/Linux) and git.
+
+```bash
+git clone https://github.com/dewansa/undefined-ml && cd undefined-ml
+uv sync --extra cpu                 # Python 3.12 + CPU PyTorch
+uv run chessgpt-play --web          # then open http://localhost:8765
+```
+
+The first run downloads the weights (107 MB) from the
+[`stage1-model` release](https://github.com/dewansa/undefined-ml/releases/tag/stage1-model)
+to `~/.cache/chessgpt/`, checks the sha256, and reuses the file after that.
+
+**In the browser:** click a piece, then the square to move it to. Choose your color and the
+Elo token, then press *New game*. *Undo* takes back your last move and the model's reply. Next to the board, the
+page shows the model's top five candidate moves and their probabilities.
+
+**In the terminal:** leave out `--web`. Type moves in SAN (`e4`, `Nf3`, `O-O`, `exd5`,
+`e8=Q`) or UCI (`e2e4`), or `quit`.
+
+```bash
+uv run chessgpt-play                     # you are White
+uv run chessgpt-play --color black       # the model opens
+```
+
+| Option | Default | Effect |
+|---|---|---|
+| `--web` | off | clickable board at `http://localhost:8765` instead of the terminal |
+| `--port` | 8765 | port for `--web` |
+| `--color` | `white` | your color in the terminal |
+| `--elo` | 2000 | the rating token the model is conditioned on, for both players (in steps of 100, from <1000 to ≥2500). It was trained to imitate players of that rating; against Stockfish 1500 its score rose from 49% at token 1200 to 63% at 2400, a suggestive trend ([report](docs/STAGE1_REPORT.md#strength-against-the-elo-token)) |
+| `--temperature` | 0 | 0 always plays the most likely legal move; values > 0 sample, for variety |
+| `--checkpoint` | released model | play one of your own checkpoints, e.g. `runs/dev/ckpt.pt` |
+
+To download the weights by hand, for example to load them in your own code:
+
+```bash
+gh release download stage1-model -R dewansa/undefined-ml      # or:
+curl -LO https://github.com/dewansa/undefined-ml/releases/download/stage1-model/chessgpt_full_fp16.pt
+shasum -a 256 chessgpt_full_fp16.pt   # 5100dc5332510cbdf75b0295c41ffecff57c0735edcec4b772a18f9be55d4945
+```
+
+```python
+from chessgpt.play import ModelPlayer, load_model
+import chess
+
+model, vocab = load_model("chessgpt_full_fp16.pt", weights_only=True)
+player = ModelPlayer(model, vocab)
+board = chess.Board()
+print(player.top_moves(board))   # [('e4', 0.54), ('d4', 0.30), ...]
+```
+
+## Train your own (laptop, CPU)
 
 ```bash
 uv sync --extra cpu                      # Python 3.12+, installs CPU PyTorch
@@ -49,24 +107,6 @@ uv run chessgpt-prepare --pgn lichess_db_standard_rated_2013-01.pgn.zst --out da
 uv run chessgpt-train --config configs/dev.toml --out runs/dev
 uv run tensorboard --logdir runs/dev/tb
 ```
-
-## Play against the trained model
-
-```bash
-uv sync --extra cpu
-# put the trained weights (chessgpt_full_fp16.pt, 107 MB, fp16) in the repo folder, see below
-uv run chessgpt-play --checkpoint chessgpt_full_fp16.pt --web      # browser board at localhost:8765
-uv run chessgpt-play --checkpoint chessgpt_full_fp16.pt --color black   # terminal
-```
-
-Where to get `chessgpt_full_fp16.pt`: it is not in git (checkpoints never are). The training
-session delivered it as a file, and it is on the Runpod network volume at
-`/workspace/public/chessgpt_full_fp16.pt` (sha256 `5100dc5332510cbdf75b0295c41ffecff57c0735edcec4b772a18f9be55d4945`).
-To publish it for students, attach it to a GitHub release, e.g.
-`gh release create stage1-model chessgpt_full_fp16.pt --title "Stage 1 model"`.
-
-The web board shows the model's top candidate moves and their probabilities after each
-move. `--elo 1500` changes the rating token the model is conditioned on.
 
 ## Reproducing the full run on Runpod
 
@@ -142,4 +182,5 @@ docs/           DECISIONS, RUNS, LESSONS, RELATED_WORK, STAGE1_REPORT, figures/,
 ```
 
 Data, checkpoints and TensorBoard event files stay on the Runpod network volume
-(`/workspace/data`, `/workspace/runs`) and are never committed.
+(`/workspace/data`, `/workspace/runs`) and are never committed. The one checkpoint meant for
+others is attached to the `stage1-model` GitHub release.
