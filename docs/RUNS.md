@@ -10,7 +10,7 @@ in the Runpod console under Billing.
 
 | Resource | Id | Type | Price (API `cost`) | Data center | Created (UTC) | Stopped/terminated (UTC) |
 |---|---|---|---|---|---|---|
-| Network volume `chessgpt-stage1` | `pdamjqxolm` | 60 GB, HIGH_PERFORMANCE | not returned by the API; standard Runpod rate is on the order of $0.01/h for 60 GB (estimate) | US-CA-2 | 09:38 | kept (holds data, checkpoints) |
+| Network volume `chessgpt-stage1` | `pdamjqxolm` | 60 GB, HIGH_PERFORMANCE | not returned by the API; standard Runpod rate is on the order of $0.01/h for 60 GB (estimate) | US-CA-2 | 09:38 | deleted 20:26 (verified: list-network-volumes empty) |
 | CPU pod `chessgpt-dataprep` | `n9i1kgsx702ge3` | cpu3c, 16 vCPU, 32 GB | $0.48/h | US-CA-2 | 09:38:48 | stopped 10:47:50, terminated 12:16 |
 | GPU pod `chessgpt-h100` | `u0g8b6u0i1780c` | 1× H100 80GB HBM3 (SXM), 16 vCPU | $4.39/h | US-CA-2 | 09:54:37 | terminated 12:16:05 |
 | CPU pod `chessgpt-fileserver` | `2lsbx6lyfxq2mn` | cpu3c, 2 vCPU; serves `/workspace/public` so the owner can download the checkpoint | $0.06/h | US-CA-2 | 15:43:18 | terminated 19:30:3x (verified: list-pods empty) |
@@ -36,7 +36,8 @@ That is ≈ 3.1B training tokens ≈ 4.6 epochs over 681M moves.
 | `ladder` | 65a4dc6 | Stockfish 17.1 official binary, UCI_LimitStrength, UCI_Elo 1320/1500/1700/1900, 0.1 s/move, 1 thread, 16 MB hash; model Elo token 2000, argmax over legal moves; 50 distinct 4-ply book openings × both colors | — | H100 pod: model on GPU, 12 workers | 181 s | (in ladder H100 time) | **vs 1500: 50-10-40 = 55.0% (Stage 1 criterion met)**; vs 1320 76.5%, vs 1700 45.5%, vs 1900 31.0%; MLE rating 1623 (95% CI 1583–1663) over 400 games | [ladder](figures/elo_ladder.png), [json](../runs/ladder/ladder.json), [pgn](../runs/ladder/ladder.pgn) |
 | `cond` | 65a4dc6 | vs UCI_Elo 1500, 80 games per token, tokens 1200/1500/1800/2100/2400, same 40 openings × both colors | — | same | 175 s | (same) | scores 48.8 / 57.5 / 55.6 / 57.5 / 62.5% (±~11 pp each) | [chart](figures/strength_vs_conditioned_elo.png), [json](../runs/ladder/cond.json) |
 
-Checkpoints and TensorBoard files on the network volume `pdamjqxolm` (not in git):
+Checkpoints and TensorBoard files were on the network volume `pdamjqxolm` (not in git); the volume
+was deleted at 20:26 UTC, so only the fp16 export survives, as the `stage1-model` GitHub release asset:
 `/workspace/runs/full/{ckpt.pt,final.pt,snapshot_010016.pt,snapshot_020033.pt,snapshot_030050.pt,tb/}`,
 `/workspace/public/chessgpt_full_fp16.pt` (107 MB, sha256 `5100dc53…5d4945`), data in `/workspace/data/{full,partial}`.
 
@@ -46,9 +47,12 @@ Checkpoints and TensorBoard files on the network volume `pdamjqxolm` (not in git
 |---|---|---|---|
 | 12:16 | CPU pod (09:38:48–10:47:50 running) | 1.15 | 0.55 |
 | 12:16 | H100 pod (09:54:37–12:16:05): 31 min waiting for data, 21 min smoke + sweeps, 80 min full run + export, 9 min ladders and one restart | 2.36 | 10.35 |
-| 12:16 | Network volume, 60 GB (estimate) | 2.6 | ≈ 0.03 |
+| 20:26 | Network volume, 60 GB (09:38–20:26, estimate) | 10.8 | ≈ 0.11 |
 | 19:30 | CPU file-server pod (15:43:18–19:30:3x) for the checkpoint download | 3.79 | 0.23 |
-| | **Total (estimate, budget $30)** | | **≈ $11.16** |
+| | **Total (estimate, budget $30)** | | **≈ $11.24** |
 
-All pods are terminated (list-pods returned none at 12:16 UTC). The network volume is kept
-until the owner decides; it keeps billing a few dollars per month.
+Nothing on Runpod bills any more: list-pods, list-network-volumes, list-global-volumes,
+list-endpoints, list-queued-pods and list-clusters all returned none at 20:26 UTC, after the
+network volume was deleted. The fp32 checkpoints (`final.pt`, `ckpt.pt` with optimizer state,
+snapshots), TensorBoard files and processed data went with it; resuming or retraining Stage 1
+means re-running data prep and training.

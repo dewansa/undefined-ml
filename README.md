@@ -181,6 +181,6 @@ runs/           small exported scalars, logs and eval results for every run (no 
 docs/           DECISIONS, RUNS, LESSONS, RELATED_WORK, STAGE1_REPORT, figures/, lecture/
 ```
 
-Data, checkpoints and TensorBoard event files stay on the Runpod network volume
-(`/workspace/data`, `/workspace/runs`) and are never committed. The one checkpoint meant for
-others is attached to the `stage1-model` GitHub release.
+Data, checkpoints and TensorBoard event files live on the Runpod network volume
+(`/workspace/data`, `/workspace/runs`) during a run and are never committed. The Stage 1 volume
+has since been deleted; the one checkpoint kept is attached to the `stage1-model` GitHub release.

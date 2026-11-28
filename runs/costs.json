@@ -27,9 +27,9 @@
    "usd": 0.66
   },
   {
-   "name": "Network volume 60 GB (estimate, about $0.01/h)",
-   "hours": 2.6,
-   "usd": 0.03
+   "name": "Network volume 60 GB (estimate, about $0.01/h), deleted 20:26 UTC",
+   "hours": 10.8,
+   "usd": 0.11
   },
   {
    "name": "CPU pod 2 vCPU ($0.06/h): checkpoint download server before the lecture",
@@ -37,9 +37,9 @@
    "usd": 0.23
   }
  ],
- "total": 11.16,
+ "total": 11.24,
  "budget": 30,
- "note": "Estimate: price x uptime. The network volume is kept (data + checkpoints) and keeps billing a few dollars per month until deleted.",
+ "note": "Estimate: price x uptime. The network volume was deleted at 20:26 UTC; nothing on Runpod bills any more.",
  "prep": "$0.55",
  "smoke": "$0.5",
  "sweeps": "$1.0",

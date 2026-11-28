@@ -117,7 +117,7 @@ token:
 
 ## Total cost
 
-**≈ $11.16 of the $30 budget** (estimate from price × uptime; billing data was not
+**≈ $11.24 of the $30 budget** (estimate from price × uptime; billing data was not
 readable with this API key):
 
 | Item | $ |
@@ -127,10 +127,11 @@ readable with this API key):
 | H100 smoke test and sweeps | 1.54 |
 | H100 full run | 5.88 |
 | H100 ladders | 0.66 |
-| Network volume | ≈ 0.03 |
+| Network volume (10.8 h) | ≈ 0.11 |
 | CPU pod serving the checkpoint download (3.8 h) | 0.23 |
 
-The network volume (data and checkpoints) is still allocated.
+All Runpod resources, including the network volume with the data and fp32 checkpoints, were
+deleted afterwards; the fp16 weights live on as the `stage1-model` GitHub release asset.
 
 ## Lessons learned (details in [LESSONS.md](LESSONS.md))
 
