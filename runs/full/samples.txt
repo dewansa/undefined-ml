@@ -110,3 +110,59 @@ step 27000
 e2e4 e7e5 g1f3 b8c6 f1c4 f7f5 d2d4 f5e4 f3d2 e5d4 d2e4 c6e5 c4g8 f8b4 c2c3 d4c3 e1g1 h8g8 d1b3 d7d5 b2c3 b4c5 e4c5 e5g4 c1f4 g8f8 f4g3 d8f6 b1d2 h7h5 a1e1 e8f7 b3d5 f7g6 c5e4 f6e7 d2f3 c8f5 f3h4 e7h4 g3h4 f5e4 d5e4 g6h6 e4e6 h6h7 h4e7 f8e8 e6f5 h7h6 e1e6 g4f6 e7f6 e8e6 f5g5 h6h7 f6g7 a8g8 g5h5 h7g7 h5g5 g7h8 g5d2 e6g6 g2g3 h8h7 d2d7 g8g7 d7h3 h7g8 f1d1 g7h7 d1d8 g8f7 h3f5 f7g7 d8d7 g7g8 f5g6 g8f8 g6h7  [81 plies; model ended the game (<eos>); board says: None]
 e2e4 c7c5 b1c3 b8c6 f2f4 e7e6 g1f3 d7d5 e4d5 e6d5 f1b5 d5d4 b5c6 b7c6 c3e4 c8g4 d1e2 f8e7 e2f2 f7f5 e4g3 g8f6 e1g1 h7h5 f3e5 d8c7 d2d3 e8g8 c1d2 h5h4 g3h1 h4h3 g2g3 a8d8 b2b3 a7a5 a2a4 c7b7 a1b1 f6d5 f1c1 e7d6 e5c4 d6c7 c4a3 f8e8 c2c4 d5b6 d2e1 e8e3 e1d2 e3d3 c1c2 g4f3 f2e1 f3h1 d2a5 d3d1 g1f2 d1e1 f2e1 d8e8 e1d2 b7a6 b3b4 b6a4 b4b5 c7a5  [68 plies; model ended the game (<eos>); board says: None]
 
+step 28000
+e2e3 e7e6 d2d3 d7d5 h2h3 c8d7 g2g4 d7c6 f1g2 d5d4 g2c6 b8c6 e3e4 f8b4 c1d2 b4d2 b1d2 d8f6 g1f3 g8e7 g4g5 f6g6 h3h4 h7h6 d1e2 e8c8 e1c1 c6b4 c1b1 e7c6 a2a3 b4a6 d2b3 a6b8 h1g1 h6g5 h4g5 b8a6 g1g4 e6e5 d1g1 g6h5 g4g2 h5h3 g2g3 h3e6 f3d2 h8h6 g5h6 g7h6 d2c4 h6h5 e2f3 h5h4 g3g4 b7b5 c4d2 c8b7 g4h4  [59 plies; illegal move a7a5 at ply 59]
+c2c4 c7c5 g1f3 g7g6 d2d4 c5d4 f3d4 f8g7 e2e3 g8f6 f1e2 e8g8 e1g1 b8c6 b1c3 d7d6 b2b3 c6d4 e3d4 e7e6 c1b2 b7b6 d1d2 c8b7 f1e1 f6e4 c3e4 b7e4 e2d3 d6d5 d3e4 d5c4 e4a8  [33 plies; model ended the game (<eos>); board says: None]
+
+step 29000
+g1f3 b8c6 g2g3 g8f6 f1g2 e7e5 d2d3 d7d6 b1d2 f8e7 b2b3 e8g8 c1b2 h7h6 d1c1 f6h7 a2a3 e7f6 c1b1 c8e6 c2c3 d6d5 e1g1 b7b5 b3b4 c6e7 e2e4 d5e4 d2e4 e7g6 e4f6 d8f6 c3c4 b5c4 d3c4 e6c4 f1e1 f8e8 b2c3 f6f5 b1d1 e5e4 f3d4 f5d5 d4f5 d5f5 g2e4 f5g5 e4a8 e8a8 d1e2 c4e2 e1e2 g5f4 a1e1 h7g5 g3f4 g5h3 g1h1 h3f4 e2e3 g6h4 e1g1 g7g6 e3e4 g6g5 e4f4  [67 plies; model ended the game (<eos>); board says: None]
+e2e4 c7c5 g1f3 d7d6 g2g3 g8f6 f1g2 g7g6 d2d3 f8g7 e1g1 e8g8 f1e1 b8c6 c2c3 a8b8 d3d4 f6d7 c1e3 c5d4 c3d4 d7f6 b1c3 f6g4 e3c1 e7e5 h2h3 e5d4 c3b5 g4e5 c1f4 d8e7 f3d4 f8d8 d4c6 b7c6 b5a3 b8b2 d1c2 b2c2 a3c2 c6c5 a1d1 e5c4 c2e3 c4e3 e1e3 c8b7 e3d3 b7a6 d3d6 d8d6 f4d6 e7e6 d6c5 e6a2 d1d8 g7f8 c5f8 a2b1 g1h2 f7f5 f8d6 g8f7 d8f8 f7e6 e4f5 g6f5 d6b8 a6e2  [70 plies; model ended the game (<eos>); board says: None]
+
+step 30000
+d2d4 c7c6 g1f3 d7d5 c2c4 c8f5 b1c3 g8f6 c1f4 e7e6 e2e3 f8d6 f3e5 d6e7 f1d3 e8g8 d3f5 e6f5 d1d3 d8d7 c4d5 c6d5 e1g1 f6e4 e5d7 b8d7 c3d5 e7h4 g2g3 h4d8 a1c1 a8c8 b2b4 d7f6 d5f6 d8f6 f4e5 f6g5 f2f3 c8c1 f1c1 e4f6 h2h4 g5h6 e5f6 g7f6 d3f5 h6e3 g1g2 e3c1 f5f6 c1e3 d4d5 f8c8 d5d6 g8f8 f6e7 f8g7 e7e3 c8c2 g2h3 c2a2 e3e5 g7f8 d6d7 a2d2 e5b8 f8e7 b8e8 e7f6 d7d8q d2d8 e8d8 f6g7 d8d4 g7f8 d4a7 f8e7 a7b7 e7e6 b4b5 h7h5 b7c6 e6f5 b5b6 f7f6 b6b7 f5g6 b7b8q  [89 plies; illegal move f6f5 at ply 89]
+d2d4 c7c5 d4d5 e7e6 e2e4 e6e5 b1c3 a7a6 d5d6 g8f6 c3d5 f6d5 d1d5 d8b6 d5e5 e8d8 f1d3 f8d6 e5d5 h8e8 e1f1 e8e5 d5c4 b8c6 c1f4 c6d4 f4e5 d6e5 c4f7 b6c7 f7f8  [31 plies; game over: 1-0]
+
+step 31000
+e2e4 d7d5 e4d5 g8f6 d2d4 f6d5 g1f3 b8c6 f1c4 c8g4 h2h3 g4h5 g2g4 h5g6 f3e5 c6e5 d4e5 c7c6 f2f4 d8b6 f4f5 f7f6 c4d5 c6d5 f5g6 h7g6 d1d5 f6e5 d5e5 a8c8 b1c3 h8h4 c3d5 b6a5 b2b4 a5d8 e1g1 c8c2 c1f4 e7e6 e5e6 f8e7 f4g5 d8d7 e6f7 e8d8 f1d1 h4h3 d5f6 g7f6 d1d7 d8d7 a1d1 d7c6 f7d5 c6c7 g5f4 c7b6 d5d4 b6b5 d4d5 b5b4 f4d2  [63 plies; illegal move b4c3 at ply 63]
+d2d4 g8f6 g1f3 e7e6 g2g3 g7g6 f1g2 f8g7 e1g1 e8g8 c2c4 c7c6 b1c3 d7d5 e2e4 f6e4 c3e4 d5e4 f3g5 d8d4 d1d4 g7d4 g5e4 b8d7 e4d6 d7c5 f1d1 d4g7 c1e3 c5d7 a1b1 d7e5 d6c8 a8c8  [34 plies; illegal move a4a7 at ply 34]
+
+step 32000
+e2e4 d7d6 g1f3 g8f6 d2d3 g7g6 b2b4 f8g7 c1b2 e8g8 c2c3 c8g4 h2h3 g4f3 d1f3 b8d7 d3d4 f8e8 f1d3 e7e5 e1g1 e5d4 c3d4 c7c5 b1a3 b7b6 f1e1 a7a5 d4c5 a5b4 c5b6 b4a3 b6b7 a8b8 b2a3 b8b7 a3d6 d8b6 d6a3 d7e5 f3e2 e5d3 e2d3 h7h6 e4e5 f6d7 a3d6  [47 plies; illegal move g8f8 at ply 47]
+b2b3 d7d5 c1b2 g8f6 e2e3 e7e6 g1f3 c7c5 d2d4 f8e7 b1d2 e8g8 f1e2 f6e4 d2e4 d5e4 f3d2 f7f5 d4c5 e7c5 e1g1 b7b6 a2a4 b8d7 d2c4 d7f6 b2e5 f6d5 d1d2 d8e7 f1d1 c8b7 d2c3 a8d8 c3b2 b7a6 g1f1 e7b7 f1e1 g7g6 h2h4 c5b4 e1f1 b4e7 g2g3 e7f6 e5f6 d5f6 c4e5 a6e2 f1e2 f6d5 c2c4 d5b4 b2c3 b4d3 e2f1 b7e7 e5d3 e4d3 d1d3 f5f4 e3f4 e6e5 c3e5 e7e5 f4e5 d8d3  [68 plies; model ended the game (<eos>); board says: None]
+
+step 33000
+e2e4 b7b6 d2d4 c8b7 d4d5 g8f6 f1d3 e7e6 d5e6 f7e6 b1c3 f8b4 g1f3 b4c3 b2c3 b7e4 d3e4 f6e4 d1d4 e4f6 c1g5 e8g8 e1g1 c7c5 d4d3 d7d5 f1e1 d8e8 g5f6 f8f6 f3g5 f6g6 g5f3 b8d7 e1e2 d7f6 a1e1 f6e4 f3d2 e8c6 d2e4 d5e4 e2e4 a8d8 d3e3 g8f7 e4f4 g6f6 f4f6 g7f6 e3h6 d8g8 h6h7 g8g7 h7h3 g7g5 h3h7 g5g7 h7h5 g7g6 f2f3 c6b5 h5h7 g6g7 h7h5 g7g6 f3f4 b5c6 f4f5 c6g2  [70 plies; game over: 0-1]
+e2e4 c7c6 d2d4 d7d5 b1d2 d5e4 d2e4 g8f6 e4f6 e7f6 c2c3 f8d6 f1d3 e8g8 d1c2 f8e8 g1e2 h7h5 c1e3 b8d7 e1c1 d7f8 h2h3 h5h4 e2f4 d8c7 f4e2 a7a5 c1b1 a5a4 c3c4 b7b5 c4c5 d6e7 e2f4 a4a3 b2b3 c7a5 g2g4 f8e6 f4h5 e6g5 e3g5 f6g5 d4d5 c6d5 h1e1 c8d7 d3h7 g8f8 d1d5 a5e1 c2c1 e1c1 b1c1 d7e6 d5e5 a8c8 h7e4 c8c5 e5c5 e7c5 e4c6 e8d8 c6b5 c5f2 c1c2 d8d4 b5d3 f8e7 h5g7 e7d6 g7e6 f7e6 c2c3 d6c5 b3b4 d4b4 d3e2 b4b2 e2c4 f2d4 c3d3 e6e5 d3e4 b2c2 c4b3 c2e2 e4f5 e5e4 f5g5 e4e3 g5h4 e2g2 g4g5 e3e2  [96 plies; model ended the game (<eos>); board says: None]
+
+step 34000
+e2e4 c7c6 g1f3 d7d5 e4d5 c6d5 d2d4 c8g4 h2h3 g4f3 d1f3 b8c6 f1b5 d8b6 b5c6 b7c6 c2c3 e7e6 e1g1 g8f6 b1d2 c6c5 d2b3 c5d4 b3d4 f8e7 a1b1 e8g8 c1g5 h7h6 g5h4 a8d8 a2a3 d8d7 f1e1 b6d8 h4g3 e7d6 g3d6 d7d6 f3e3 d8b6 d4f3 b6e3 e1e3 d6b6 f3d4 f8b8 e3e2 b8b7 f2f3 f6d7 b2b4 b7c7 b1c1 b6a6 d4b5 c7c6 c3c4 d7f6 c4c5 g8f8 g2g4 f6e8 e2d2 f8e7 f3f4 g7g6 h3h4 c6c8 b5d4 a6a3 c5c6 a3a4 c1b1 e8d6 b4b5 d6e4 d4b3 e4d2 b3d2 a7a6 b5b6 c8c6 b6b7 c6b6 b1b6 a4a1 g1f2 a6a5 b7b8q a5a4 b8b7 e7f6 b7a7 a4a3 b6b8 a3a2 b8d8 h6h5 g4g5 f6f5 a7f7 f5g4 f7e6 g4f4 e6e3 f4f5 d8d5 f5g4 e3g3  [111 plies; game over: 1-0]
+e2e4 e7e5 g1f3 d7d6 d2d4 e5d4 f3d4 g8f6 b1c3 f8e7 c1e3 e8g8 d1d2 a7a6 g2g3 b7b5 f1g2 b5b4 c3e2 c8b7 d2b4 b7e4 g2e4 f6e4 e1c1 a6a5 b4b7 b8d7 d4c6 d8e8 b7c7 d6d5 d1d5 d7f6 c6e7 g8h8 h1d1 f6d5 e7d5 a8c8 c7a5 e8c6 c2c3 f8e8 a5a7 c8a8 a7f7 c6a4 a2a3 a4b5 d5c7 b5e2 c7e8 h7h6 f7g7  [55 plies; game over: 1-0]
+
+step 35000
+d2d4 d7d5 c1f4 b8c6 g1f3 c8g4 b1d2 g8f6 h2h3 g4h5 g2g4 h5g6  [12 plies; illegal move e1c1 at ply 12]
+e2e4 c7c5 g1f3 b8c6 d2d4 c5d4 f3d4 g8f6 b1c3 d7d6 f2f3 c8d7 c1e3 g7g6 d1d2 h7h5 e1c1 a7a6 h2h4 e7e5 d4b3 b7b5 e3g5 b5b4 c3d5 f8g7 d5f6  [27 plies; model ended the game (<eos>); board says: None]
+
+step 36000
+e2e4 e7e5 g1f3 d7d6 f1c4 h7h6 e1g1 a7a6 h2h3 b8c6 c4d5 c8d7 d2d4 a8b8 d5c6 b7c6 d4e5 d6e5 b2b3 f8d6 c1b2 g8e7 b2e5 e8g8 e5d6 c7d6 b1c3 e7g6 d1d6 d7h3 d6c6 h3d7 c6a6 d7g4 f3h2 g4h5 c3d5 d8g5 f2f3 g6e5 f3f4 g5g3 f4e5 h5e2 a6e2 g3e5 e2c4 b8c8 c4d3 f8d8 c2c3 g8f8 h2g4 e5g5 d3f3 g5g6 a1c1 d8d6 g4e5 g6h5 f3h5  [61 plies; model ended the game (<eos>); board says: None]
+d2d4 g8f6 c2c4 e7e6 b1c3 f8b4 a2a3 b4c3 b2c3 d7d6 f2f3 b7b6 e2e4 b8d7 f1d3 c7c5 g1e2 c8a6 d1a4 d8c8 e1g1 e8g8 e2g3 f8e8 f1e1 e6e5 d4d5 c8c7 g3f5 g7g6 f5h6 g8g7 c1g5 f6h5 g2g4 h5f6 e1e3 a6c8 a1f1 d7f8 g1h1 f6g8 f3f4 f7f6 g5h4 g8h6 f4e5 d6e5 f1f6 c8g4 f6c6 c7d7 c6f6 d7a4 e3g3 a4d1 f6f1 d1f1 d3f1 f8d7 h2h3 g4h5 g3g5 h5f3 h1g1 f3e4 f1e2 d7f6 h4g3 e8f8 g3e5 a8e8 d5d6 h6f7 e5f6 g7f6  [76 plies; model ended the game (<eos>); board says: None]
+
+step 37000
+e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 e1g1 d7d6 b1c3 g8f6 d2d3 e8g8 c1g5 c8g4 h2h3 g4h5 g2g4 h5g6 c3d5 c6a5 d5f6 g7f6 g5h6 f8e8 f3h4 a5c4 d3c4 g6e4 h4f5 g8h8 h6g7 h8g8 g7h6 e8e6 d1f3 e4f3  [36 plies; model ended the game (<eos>); board says: None]
+e2e4 e7e5 g1f3 g8f6 d2d4 f6e4 f1d3 d7d5 d4e5 e4c5 b1c3 c5d3 d1d3 c7c6 e1g1 f8e7 f3d4 c8e6 f2f4 e6d7 g1h1 c6c5 d4e2 d5d4 c3b5 b8c6 d3f3 e8g8 c1d2 c6b4 d2b4 d7b5 a2a4 b5c6 f3g4 c5b4 e2d4 d8d4 a1d1 d4e4  [40 plies; model ended the game (<eos>); board says: None]
+
+step 38000
+d2d4 d7d5 c2c4 d5c4 e2e4 g8f6 e4e5 f6d5 f1c4 c8f5 d1b3 e7e6 b3b7 b8c6 b7c6 e8e7 c4d5 e6d5 g1f3 f7f6 e1g1 f5d7 c6d5 e7e8 e5e6 d7c6  [26 plies; model ended the game (<eos>); board says: None]
+e2e4 g8f6 e4e5 f6d5 d2d4 d7d6 g1f3 g7g6 f1d3 f8g7 d1e2 e8g8 c1g5 c8g4 b1d2 h7h6 g5h4 b8c6 c2c3 d5f4 e2e3 f4g2  [22 plies; model ended the game (<eos>); board says: None]
+
+step 39000
+e2e3 e7e5 b2b3 d7d5 c1b2 b8c6 a2a3 a7a6 f1e2 g7g6 b3b4 f8g7 b4b5 a6b5 e2b5 g8e7 d1e2 e8g8 b2c3 f7f6 c3b4 f8f7 d2d3 a8a7 g2g4 c8e6 b5c6 e7c6 f2f3 d5d4 e3e4 c6b4 e2d2 b4c6 h2h3 d8a8 g1e2 f7e7 e1f2 g7f8 f2e1 c6a5 d2b4 e7e8 b4b5 c7c6 b5b6 a7a6 b6b2 a8d8 a3a4 d8b6 b2b6 a6b6 b1d2 b6b2 d2c4 b2c2 c4a5 c2c5 a5b7 c5c2 e1f2 e6c8 b7a5 f8c5 h1c1 c2c1 e2c1 e8d8 a5c6 d8d6 c6a5 c8a6 a5c4 a6c4 d3c4 d4d3 f2e1 d3d2 e1d1 d2c1q d1c1 c5d4 a1a2 d6c6 a2c2 g8f7 c1d2 f7e6 a4a5 e6d6 d2d3 d6c5 c2a2 c5b4 a5a6 d4a7 h3h4 b4b3 a2a5 b3b4 a5a2 c6c8 h4h5 g6h5 g4h5 b4b3 a2d2 c8c5 d2f2  [111 plies; illegal move b3c4 at ply 111]
+e2e4 e7e5 g1f3 b8c6 f1b5 a7a6 b5a4 g8f6 d2d3 f8e7 e1g1 b7b5 a4b3 d7d6 c2c3 e8g8 h2h3 c6a5 b3c2 c7c5 f1e1 f8e8 b1d2 c8b7 d2f1 e7f8 f1g3 g7g6 c1e3 f8g7 a1c1 d8c7 b2b3 h7h5 d3d4 c5d4 c3d4 a5c6 d4d5 c6b4 c2b1 c7d7 a2a3 b4d5 e4d5 f6d5 b1e4 d5e3 e1e3 e8d8 e4b7 d7b7 f3g5 g7h6 h3h4 f7f6 g3e4 b7e7 d1d5 g8g7  [60 plies; model ended the game (<eos>); board says: None]
+
+step 40000
+e2e4 e7e5 d2d4 e5d4 c2c3 d4c3 b1c3 f8b4 c1d2 d7d6 d1a4 b8c6 f1b5 b4c3 d2c3 g8f6 e4e5 d6e5 b5c6 b7c6 a4c6 c8d7 c6f3 e8g8 g1e2 f8e8 e1g1 d7g4 f3e3 f6d5 e3g3 d5c3 e2c3 g4h5 f1e1 d8d2 g3h3 h5g6 e1e2 d2f4 a1d1 e5e4 g2g3 f4f3 e2e3 f3h5 h3d7 a8d8 d7d8  [49 plies; model ended the game (<eos>); board says: None]
+f2f4 c7c5 g1f3 b8c6 g2g3 b7b6 f1g2 c8b7 e1g1 g8f6 d2d3 e7e6 e2e4 d7d6 c2c3 f8e7 a2a4 f6d7 b1a3 e8g8 a3c2 g8h8 c1d2 f7f5 c2e3 f5e4 d3e4 d8c7 f3g5 e7g5 f4g5 a8e8 f1f8 e8f8 d1h5 c6e5 a1f1 f8f1 g2f1 d7f8  [40 plies; illegal move a4c2 at ply 40]
+
+step 40067
+e2e4 c7c5 g1f3 b8c6 d2d4 c5d4 f3d4 c6d4 d1d4 e7e6 b1c3 d8c7 f1c4 a7a6 c1e3 g8e7 c3a4 e7c6 d4d1 b7b5 e3b6 c7f4 c4b3 f4e4 e1f1 b5a4 b3e6 d7e6  [28 plies; model ended the game (<eos>); board says: None]
+d2d4 g8f6 c2c4 e7e5 d4e5 f6e4 g1f3 b8c6 b1d2 f8b4 a2a3 b4d2 c1d2 e4d2 d1d2 d8e7 a1d1 e8g8 d2c3 a7a5 g2g3 b7b6 f1g2 c8b7 e1g1 f8e8 d1d5 c6d8 d5d3 b7f3 d3f3 e7e5 c3e5 e8e5 f1d1 d7d5 e2e3 d5c4 d1d7 a8c8 f3f4 e5c5 f4d4 g8f8 d7d8  [45 plies; model ended the game (<eos>); board says: None]
+

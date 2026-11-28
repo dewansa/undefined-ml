@@ -1055,14 +1055,21 @@ function renderAttention() {
   const L = document.getElementById("att-l"), H = document.getElementById("att-h");
   L.max = A.maps.length - 1; H.max = A.maps[0].length - 1;
   if (!L.dataset.init) { L.value = A.default[0]; H.value = A.default[1]; L.dataset.init = 1; }
-  const T = A.tokens.length; if (attPos < 0) attPos = T - 1;
+  const T = A.tokens.length;
+  if (attPos < 0) {  // open on the position where the default head shows its pattern best
+    let best = T - 1, bestW = -1; const [dl, dh] = A.default;
+    for (let t = 3; t < T - 1; t++) { const src = A.tokens[t + 1].slice(0, 2); let j = -1; for (let k = 3; k <= t; k++) if (A.tokens[k].slice(2, 4) === src) j = k; if (j >= 0 && A.maps[dl][dh][t][j] > bestW) { bestW = A.maps[dl][dh][t][j]; best = t; } }
+    attPos = best;
+  }
   const l = +L.value, hh = +H.value, row = A.maps[l][hh][attPos];
-  document.getElementById("att-lh").textContent = `layer ${l + 1}, head ${hh + 1}` + (l === A.default[0] && hh === A.default[1] ? " (the head picked for this slide)" : "");
+  const isDefault = l === A.default[0] && hh === A.default[1];
+  document.getElementById("att-lh").textContent = `layer ${l + 1}, head ${hh + 1}` + (isDefault ? ` · "where did this piece come from?"` : "");
   seq.innerHTML = A.tokens.map((t, i) => `<span class="tok ${t.startsWith("<") ? "special" : ""}" data-i="${i}" style="cursor:pointer;${i === attPos ? "outline:2px solid var(--accent)" : ""};${i <= attPos ? `background:color-mix(in srgb, var(--accent) ${Math.round(100 * (row[i] || 0))}%, var(--accent-soft))` : "opacity:.35"}">${t.replace("<", "&lt;").replace(">", "&gt;")}</span>`).join("");
   seq.querySelectorAll(".tok").forEach(el => el.onclick = () => { attPos = +el.dataset.i; renderAttention(); });
   barChart(chart, row.map((w, i) => ({ label: `${i}: ${A.tokens[i]}`, value: w, color: i === attPos ? css("--blue") : css("--accent") })).slice(Math.max(0, attPos - 11)), { valueFmt: (v) => pct(v, 0), max: 1 });
   const next = A.tokens[attPos + 1];
-  document.getElementById("att-caption").textContent = next ? `Reading from position ${attPos} (${A.tokens[attPos]}) to predict the next move, which was ${next}. Bars: how much of each earlier token this head reads.` : "Last position: this is where the model predicts the move after the game shown.";
+  const note = isDefault ? ` We searched all 128 heads for one that looks up "which earlier move put the piece I'm about to move on its square". Layer ${A.default[0] + 1}, head ${A.default[1] + 1} puts on average ${pct(A.default_score, 0)} of its attention there (measured on this one game). Nobody programmed this; it emerged from next-move prediction.` : "";
+  document.getElementById("att-caption").textContent = (next ? `Reading at ${A.tokens[attPos]} to predict the next move, which was ${next}. Bars: how much of each earlier token this head reads.` : "Last position: this is where the model predicts the move after the game shown.") + note;
 }
 
 // ---------- one block diagram ----------
