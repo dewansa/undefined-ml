@@ -7,7 +7,7 @@ max_seq_len = 256
 
 [data]
 path = "/workspace/data/full"
-games_per_batch = 512
+tokens_per_batch = 49152
 
 [train]
 lr = 1e-3

@@ -7,7 +7,7 @@ max_seq_len = 256
 
 [data]
 path = "/workspace/data/full"
-games_per_batch = 1536   # ~110K real tokens per step (prior work: 100-125K)
+tokens_per_batch = 98304   # 96K tokens per step incl. padding (prior work: 100-125K)
 
 [train]
 lr = 6e-4

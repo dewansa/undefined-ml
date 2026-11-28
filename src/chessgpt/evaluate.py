@@ -21,7 +21,7 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
-from chessgpt.data import GameStore, collate, game_to_tokens
+from chessgpt.data import NUM_PREFIX, GameStore, collate, game_to_tokens
 from chessgpt.model import GPT
 from chessgpt.vocab import Vocab
 
@@ -42,7 +42,8 @@ class EvalSet:
     @classmethod
     def build(cls, store: GameStore, n_games: int, max_plies: int, min_rating: int = 0) -> EvalSet:
         vocab = Vocab()
-        idx = store.select("val", min_rating)[:n_games]
+        val = store.select("val", min_rating)
+        idx = np.sort(np.random.default_rng(0).permutation(val)[:n_games])  # fixed random sample
         seqs, legal = [], []
         for i in idx:
             moves = store.game_moves(int(i))[:max_plies]
@@ -62,6 +63,7 @@ def evaluate(model: GPT, eval_set: EvalSet, device: str, batch_size: int = 64) -
     model.eval()
     total_loss, n_targets = 0.0, 0
     correct, legal_ok, n_moves = 0, 0, 0
+    correct10, n10 = 0, 0  # top-1 from ply 10 on (skips the memorized opening, as Maia does)
     by_bucket = {b: [0, 0] for b in PLY_BUCKETS}  # [legal, total]
     for start in range(0, len(eval_set.sequences), batch_size):
         seqs = eval_set.sequences[start : start + batch_size]
@@ -78,10 +80,16 @@ def evaluate(model: GPT, eval_set: EvalSet, device: str, batch_size: int = 64) -
         tgt = targets.cpu().numpy()
         for row, legal_sets in enumerate(eval_set.legal[start : start + batch_size]):
             for ply, legal in enumerate(legal_sets):
-                pos = ply + 2  # input position whose next token is move number `ply`
+                # inputs are <bos> <W> <B> m0 m1 ...: the input at position 2 (<B>) predicts
+                # m0, so the input at position NUM_PREFIX - 1 + ply predicts move number `ply`.
+                pos = NUM_PREFIX - 1 + ply
                 pred = int(top[row, pos])
                 is_legal = pred in legal
-                correct += pred == int(tgt[row, pos])
+                hit = pred == int(tgt[row, pos])
+                correct += hit
+                if ply >= 10:
+                    correct10 += hit
+                    n10 += 1
                 legal_ok += is_legal
                 n_moves += 1
                 for b in PLY_BUCKETS:
@@ -92,6 +100,7 @@ def evaluate(model: GPT, eval_set: EvalSet, device: str, batch_size: int = 64) -
     out = {
         "val/loss": total_loss / max(n_targets, 1),
         "val/top1": correct / max(n_moves, 1),
+        "val/top1_ply10plus": correct10 / max(n10, 1),
         "val/legal_rate": legal_ok / max(n_moves, 1),
     }
     for b, (ok, n) in by_bucket.items():

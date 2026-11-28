@@ -76,13 +76,15 @@ def test_batch_plan_groups_similar_lengths_and_is_deterministic(tmp_path: Path) 
     store = make_store(tmp_path, list(rng.integers(10, 200, size=2000)))
     idx = store.select("train")
     assert not store.games["is_val"][idx].any()
-    cfg = DataConfig(games_per_batch=16, pool_batches=20, max_plies=250)
+    cfg = DataConfig(tokens_per_batch=2048, pool_games=400, max_plies=250)
     plan = BatchPlan(store, idx, cfg, seed=1, epoch=0)
     again = BatchPlan(store, idx, cfg, seed=1, epoch=0)
     assert all((x == y).all() for x, y in zip(plan.batches, again.batches, strict=True))
     seen = np.concatenate(plan.batches)
-    assert len(np.unique(seen)) == len(seen)  # each game at most once per epoch
-    bucketed = np.mean([padding_fraction(plan[i][0]) for i in range(20)])
+    assert len(np.unique(seen)) == len(seen) == len(idx)  # every game exactly once per epoch
+    for b in range(len(plan)):  # the token budget is never exceeded
+        assert plan[b][0].numel() <= cfg.tokens_per_batch
+    bucketed = np.mean([padding_fraction(plan[i][0]) for i in range(len(plan))])
     lengths = store.games["length"][idx]
     random_pad = 1 - lengths.mean() / lengths.max()  # roughly what unsorted batches waste
     assert bucketed < 0.5 * random_pad

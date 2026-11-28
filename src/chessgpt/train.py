@@ -50,6 +50,7 @@ class TrainConfig:
     eval_games: int = 200
     ckpt_interval: int = 500
     compile: bool = False
+    snapshot_fracs: tuple[float, ...] = (0.25, 0.5, 0.75)  # keep weights at these points of the run
     stop_after_steps: int = 0  # >0: exit early at this step (for testing resume)
 
 
@@ -82,9 +83,11 @@ def lr_at(step: int, cfg: TrainConfig) -> float:
 
 
 def make_optimizer(model: GPT, cfg: TrainConfig, device: str) -> torch.optim.AdamW:
-    """Weight decay on matrices only; not on norms' gains (1-D parameters)."""
-    decay = [p for p in model.parameters() if p.dim() >= 2]
-    no_decay = [p for p in model.parameters() if p.dim() < 2]
+    """Weight decay on the block matrices only: not on norm gains (1-D) and not on the
+    (tied) embedding, which would shrink the vectors of rare moves such as promotions."""
+    emb = model.embed.weight
+    decay = [p for p in model.parameters() if p.dim() >= 2 and p is not emb]
+    no_decay = [p for p in model.parameters() if p.dim() < 2 or p is emb]
     groups = [
         {"params": decay, "weight_decay": cfg.weight_decay},
         {"params": no_decay, "weight_decay": 0.0},
@@ -105,16 +108,20 @@ class Trainer:
         seed_everything(cfg.train.seed)
         self.vocab = Vocab()
         self.model_cfg = GPTConfig(vocab_size=self.vocab.size, **cfg.model)
+        assert cfg.data.max_plies + 4 <= self.model_cfg.max_seq_len, "max_plies too long for max_seq_len"
         self.model = GPT(self.model_cfg).to(device)
         self.opt = make_optimizer(self.model, cfg.train, device)
         self.store = GameStore(cfg.data.path)
         self.train_idx = self.store.select("train", cfg.data.min_rating)
-        self.eval_set = EvalSet.build(self.store, cfg.train.eval_games, cfg.data.max_plies)
+        self.eval_set = EvalSet.build(
+            self.store, cfg.train.eval_games, cfg.data.max_plies, cfg.data.min_rating
+        )
         self.step, self.epoch, self.batch_in_epoch, self.tokens_seen = 0, 0, 0, 0
         self.forward = torch.compile(self.model) if cfg.train.compile else self.model
         self.ckpt_path = out / "ckpt.pt"
         if self.ckpt_path.exists():
             self.load_checkpoint()
+        self.snapshot_steps = {int(f * cfg.train.max_steps) for f in cfg.train.snapshot_fracs}
         self.tb = SummaryWriter(str(out / "tb"))
         self.scalars = (out / "scalars.jsonl").open("a")
 
@@ -150,6 +157,13 @@ class Trainer:
         self.model.load_state_dict(state["model"])
         self.opt.load_state_dict(state["optimizer"])
         self.step, self.epoch = state["step"], state["epoch"]
+        saved = state["run_config"]["train"]
+        for key in ("lr", "max_steps", "warmup_steps"):
+            if saved[key] != getattr(self.cfg.train, key):
+                print(
+                    f"WARNING: resuming with train.{key}={getattr(self.cfg.train, key)} "
+                    f"but the checkpoint was trained with {saved[key]}"
+                )
         self.batch_in_epoch, self.tokens_seen = state["batch_in_epoch"], state["tokens_seen"]
         rng = state["rng"]
         random.setstate(rng["python"])
@@ -172,6 +186,8 @@ class Trainer:
                 pin_memory=self.device == "cuda",
                 prefetch_factor=4 if self.device == "cuda" else None,
                 persistent_workers=False,
+                # fork: workers share the memory-mapped data instead of receiving a copy
+                multiprocessing_context="fork" if self.device == "cuda" else None,
             )
             for inputs, targets in loader:
                 self.batch_in_epoch += 1
@@ -259,6 +275,15 @@ class Trainer:
                 window_t, window_tokens, window_real = time.time(), 0, 0
             if self.step % tc.ckpt_interval == 0:
                 self.save_checkpoint()
+            if self.step in self.snapshot_steps:  # weights only, for later comparison
+                torch.save(
+                    {
+                        "model": self.model.state_dict(),
+                        "model_config": asdict(self.model_cfg),
+                        "step": self.step,
+                    },
+                    self.out / f"snapshot_{self.step:06d}.pt",
+                )
             if tc.stop_after_steps and self.step >= tc.stop_after_steps:
                 self.save_checkpoint()
                 print(f"stopping early at step {self.step} (stop_after_steps)")

@@ -1,48 +1,73 @@
 #!/usr/bin/env bash
-# GPU smoke test + learning-rate sweeps, all in one pod session (the API key cannot exec,
-# so the pod runs this script on start and serves results from /workspace/public).
+# The whole GPU session in one script (the API key cannot exec into pods, so the pod runs
+# this on start and serves results from /workspace/public):
+#   smoke test -> small LR sweep -> full-model LR sweep -> plan -> full run -> Elo ladder.
+# Each finished stage leaves a marker in /workspace/runs/stages/, so a restarted pod
+# skips what is already done instead of redoing (and re-billing) it.
 set -uo pipefail
-PUB=/workspace/public; R=/workspace/runs; mkdir -p "$R"
+PUB=/workspace/public; R=/workspace/runs; S=$R/stages; mkdir -p "$R" "$S"
+export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
 nvidia-smi > "$PUB/nvidia_smi.txt" 2>&1
 until [ -f /workspace/data/full/stats.json ]; do echo "waiting for data $(date -u)" > "$PUB/gpu_waiting.txt"; sleep 15; done
 rm -f "$PUB/gpu_waiting.txt"
+# Train from local RAM, not the network volume (thousands of small random reads per step).
+mkdir -p /dev/shm/full && cp /workspace/data/full/{games.npy,moves.bin,stats.json} /dev/shm/full/
+cp /workspace/data/full/stats.json "$PUB/data_stats.json"
+DATA="--set data.path=\"/dev/shm/full\""
 uv run pytest -q > "$PUB/pytest_gpu.txt" 2>&1; echo "pytest exit=$?" >> "$PUB/pytest_gpu.txt"
-export_run() { mkdir -p "$PUB/runs/$1"; cp "$R/$1"/{scalars.jsonl,status.json,samples.txt} "$PUB/runs/$1/" 2>/dev/null; cp "$R/$1/train.log" "$PUB/runs/$1/" 2>/dev/null; }
+export_run() { mkdir -p "$PUB/runs/$1"; cp "$R/$1"/{scalars.jsonl,status.json,samples.txt,train.log} "$PUB/runs/$1/" 2>/dev/null; }
+fail() { echo "FAILED: $1 $(date -u)" > "$PUB/FAILED"; exit 1; }
+train() { eval uv run chessgpt-train "$@" $DATA; }
 
-# 1. Throughput + compile check + checkpoint/resume on the full config.
+# 1. Smoke test of the full config: throughput, memory, compile, stop at 150 and resume.
 N=smoke_full
-rm -rf "$R/$N"
-uv run chessgpt-train --config configs/full.toml --out "$R/$N" --set train.max_steps=300 \
-  --set train.warmup_steps=50 --set train.eval_interval=150 --set train.eval_games=300 \
-  --set train.stop_after_steps=150 > "$R/$N.part1.log" 2>&1
-uv run chessgpt-train --config configs/full.toml --out "$R/$N" --set train.max_steps=300 \
-  --set train.warmup_steps=50 --set train.eval_interval=150 --set train.eval_games=300 \
-  > "$R/$N.part2.log" 2>&1
-mkdir -p "$R/$N"; cat "$R/$N.part1.log" "$R/$N.part2.log" > "$R/$N/train.log"; export_run $N
-echo "smoke done" > "$PUB/stage_smoke_done"
+if [ ! -f "$S/$N" ]; then
+  rm -rf "$R/$N"; mkdir -p "$R/$N"
+  ARGS="--config configs/full.toml --out $R/$N --set train.max_steps=300 --set train.warmup_steps=50 --set train.eval_interval=150 --set train.eval_games=300"
+  train $ARGS --set train.stop_after_steps=150 > "$R/$N/train.log" 2>&1 || { export_run $N; fail "smoke part 1"; }
+  train $ARGS >> "$R/$N/train.log" 2>&1 || { export_run $N; fail "smoke part 2 (resume)"; }
+  grep -q "resumed from step 150" "$R/$N/train.log" || fail "smoke: resume not detected"
+  export_run $N; touch "$S/$N"
+fi
 
 # 2. LR sweep on the small model.
 for LR in 5e-4 1e-3 2e-3 4e-3 8e-3; do
-  N=sweep_small_lr$LR; rm -rf "$R/$N"; mkdir -p "$R/$N"
-  uv run chessgpt-train --config configs/small.toml --out "$R/$N" --set train.lr=$LR --set train.max_steps=1000 > "$R/$N/train.log" 2>&1
-  export_run $N
+  N=sweep_small_lr$LR; [ -f "$S/$N" ] && continue
+  rm -rf "$R/$N"; mkdir -p "$R/$N"
+  train --config configs/small.toml --out "$R/$N" --set train.lr=$LR --set train.max_steps=1000 > "$R/$N/train.log" 2>&1
+  export_run $N; touch "$S/$N"
 done
-echo "small sweep done" > "$PUB/stage_small_sweep_done"
 
-# 3. Short LR sweep on the full model (same steps, compiled).
+# 3. Short LR sweep on the full model.
 for LR in 3e-4 6e-4 1.2e-3; do
-  N=sweep_full_lr$LR; rm -rf "$R/$N"; mkdir -p "$R/$N"
-  uv run chessgpt-train --config configs/full.toml --out "$R/$N" --set train.lr=$LR \
-    --set train.max_steps=500 --set train.warmup_steps=100 --set train.eval_interval=500 \
-    --set train.eval_games=300 --set train.ckpt_interval=100000 > "$R/$N/train.log" 2>&1
-  export_run $N
+  N=sweep_full_lr$LR; [ -f "$S/$N" ] && continue
+  rm -rf "$R/$N"; mkdir -p "$R/$N"
+  train --config configs/full.toml --out "$R/$N" --set train.lr=$LR --set train.max_steps=500 \
+    --set train.warmup_steps=100 --set train.eval_interval=500 --set train.eval_games=300 \
+    --set train.ckpt_interval=100000 > "$R/$N/train.log" 2>&1
+  export_run $N; touch "$S/$N"
 done
-echo "full sweep done" > "$PUB/stage_full_sweep_done"
 
-# 4. Choose LR and length from the measurements, then start the full run right away
-#    (no idle GPU). The full run resumes from its checkpoint if the pod is restarted.
-if [ "${AUTO_FULL:-1}" = "1" ]; then
-  export TRAIN_ARGS="$(uv run python scripts/plan_full_run.py)"
-  echo "full run args: $TRAIN_ARGS" >> "$PUB/plan_args.txt"
-  bash scripts/jobs/full.sh
+# 4. Plan once (saved, so a restart resumes with the same schedule), then the full run.
+if [ ! -f "$R/full/args.txt" ]; then
+  mkdir -p "$R/full"
+  uv run python scripts/plan_full_run.py "$R" > "$R/full/args.txt" 2> "$PUB/plan_stderr.txt" || fail "planner"
 fi
+cp "$R/plan.json" "$PUB/plan.json"; cp "$R/full/args.txt" "$PUB/plan_args.txt"
+if [ ! -f "$S/full" ]; then
+  export TRAIN_ARGS="$(cat "$R/full/args.txt") $DATA"
+  bash scripts/jobs/full.sh || fail "full run"
+  touch "$S/full"
+fi
+
+# 5. Elo ladder on this pod (model on the GPU, Stockfish on the CPUs), then we are done.
+export CKPT="$R/full/final.pt" WORKERS=${WORKERS:-12} DEVICE=cuda
+if [ ! -f "$S/ladder" ]; then
+  NAME=ladder LEVELS=1500,1320,1700,1900 COND=2000 GAMES=100 bash scripts/jobs/ladder.sh || fail "ladder"
+  touch "$S/ladder"
+fi
+if [ ! -f "$S/cond" ]; then
+  NAME=cond LEVELS=1500 COND=1200,1600,2000,2400,2600 GAMES=60 bash scripts/jobs/ladder.sh || fail "cond ladder"
+  touch "$S/cond"
+fi
+echo "all done $(date -u)" > "$PUB/ALL_DONE"

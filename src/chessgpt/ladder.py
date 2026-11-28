@@ -40,6 +40,7 @@ class MatchConfig:
     opening_plies: int = 4  # model samples (T=1) while the game is shorter than this
     max_plies: int = 250  # adjudicate as a draw after this many plies
     cond_elo: int = 2000  # Elo token given to the model (both players)
+    device: str = "cpu"  # where the model runs; Stockfish always runs on the CPU
 
 
 @dataclass(frozen=True)
@@ -60,7 +61,7 @@ _engine: chess.engine.SimpleEngine | None = None
 def _init_worker(cfg: MatchConfig) -> None:
     global _player, _engine
     torch.set_num_threads(1)
-    model, vocab = load_model(cfg.checkpoint)
+    model, vocab = load_model(cfg.checkpoint, cfg.device)
     _player = ModelPlayer(model, vocab)
     _engine = chess.engine.SimpleEngine.popen_uci(cfg.stockfish)
     _engine.configure({"Threads": 1, "Hash": 16})
@@ -74,12 +75,13 @@ def play_one(args: tuple[MatchConfig, int, int, int]) -> GameResult:
     _engine.configure({"UCI_LimitStrength": True, "UCI_Elo": level})
     model_white = game_index % 2 == 0
     board = chess.Board()
+    game_id = object()  # a new id makes python-chess send `ucinewgame` (fresh hash table)
     while not board.is_game_over(claim_draw=True) and board.ply() < cfg.max_plies:
         if board.turn == (chess.WHITE if model_white else chess.BLACK):
             t = 1.0 if board.ply() < cfg.opening_plies else 0.0
             move = _player.choose(board, temperature=t)
         else:
-            move = _engine.play(board, chess.engine.Limit(time=cfg.movetime)).move
+            move = _engine.play(board, chess.engine.Limit(time=cfg.movetime), game=game_id).move
             assert move is not None
         board.push(move)
     outcome = board.outcome(claim_draw=True)
@@ -163,23 +165,29 @@ def run(cfg: MatchConfig, schedule: list[tuple[int, int, int]], workers: int, ou
     t0 = time.time()
     games: list[GameResult] = []
     out.parent.mkdir(parents=True, exist_ok=True)
-    with Pool(workers, initializer=_init_worker, initargs=(cfg,)) as pool:
+
+    def save() -> dict[str, object]:  # rewritten every 20 games, so a crash loses little
+        result = {
+            "method": {
+                **asdict(cfg),
+                "workers": workers,
+                "seconds": time.time() - t0,
+                "games_planned": len(jobs),
+                "stockfish_options": "UCI_LimitStrength=true, UCI_Elo=<level>, Threads=1, Hash=16",
+            },
+            **summarize(games),
+        }
+        out.write_text(json.dumps(result, indent=1))
+        out.with_suffix(".pgn").write_text("\n\n".join(g.pgn for g in games))
+        return result
+
+    with Pool(max(1, workers), initializer=_init_worker, initargs=(cfg,)) as pool:
         for g in pool.imap_unordered(play_one, jobs, chunksize=1):
             games.append(g)
             if len(games) % 20 == 0:
                 print(f"{len(games)}/{len(jobs)} games, {time.time() - t0:.0f}s", flush=True)
-    result = {
-        "method": {
-            **asdict(cfg),
-            "workers": workers,
-            "seconds": time.time() - t0,
-            "stockfish_options": "UCI_LimitStrength=true, UCI_Elo=<level>, Threads=1, Hash=16",
-        },
-        **summarize(games),
-    }
-    out.write_text(json.dumps(result, indent=1))
-    out.with_suffix(".pgn").write_text("\n\n".join(g.pgn for g in games))
-    return result
+                save()
+    return save()
 
 
 def main() -> None:
@@ -191,9 +199,10 @@ def main() -> None:
     p.add_argument("--games", type=int, default=100, help="games per (level, cond elo)")
     p.add_argument("--movetime", type=float, default=0.1)
     p.add_argument("--workers", type=int, default=8)
+    p.add_argument("--device", default="cpu", help="cuda: model on the GPU (workers share it)")
     p.add_argument("--out", type=Path, required=True)
     args = p.parse_args()
-    cfg = MatchConfig(args.checkpoint, args.stockfish, movetime=args.movetime)
+    cfg = MatchConfig(args.checkpoint, args.stockfish, movetime=args.movetime, device=args.device)
     schedule = [
         (int(lvl), int(c), args.games) for c in args.cond_elos.split(",") for lvl in args.levels.split(",")
     ]
