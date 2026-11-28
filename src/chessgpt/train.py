@@ -67,7 +67,11 @@ def load_config(path: str, overrides: list[str]) -> RunConfig:
     for item in overrides:
         key, value = item.split("=", 1)
         section, name = key.split(".", 1)
-        raw.setdefault(section, {})[name] = tomllib.loads(f"v = {value}")["v"]
+        try:  # numbers, booleans, quoted strings ...
+            parsed = tomllib.loads(f"v = {value}")["v"]
+        except tomllib.TOMLDecodeError:  # ... and bare strings such as a path
+            parsed = value
+        raw.setdefault(section, {})[name] = parsed
     data = DataConfig(**raw.get("data", {}))
     train = TrainConfig(**raw.get("train", {}))
     return RunConfig(model=raw.get("model", {}), data=data, train=train)

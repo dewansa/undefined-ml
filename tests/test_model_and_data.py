@@ -15,7 +15,7 @@ from chessgpt.data import IGNORE, BatchPlan, DataConfig, GameStore, collate, gam
 from chessgpt.model import GPT, GPTConfig, apply_rope, rope_cache
 from chessgpt.play import ModelPlayer, legal_move_mask
 from chessgpt.prepare_data import GAME_DTYPE
-from chessgpt.train import TrainConfig, lr_at
+from chessgpt.train import TrainConfig, load_config, lr_at
 from chessgpt.vocab import Vocab
 
 VOCAB = Vocab()
@@ -190,3 +190,13 @@ def test_tiny_model_memorizes_a_handful_of_games() -> None:
         loss.backward()
         opt.step()
     assert loss.item() < 0.05
+
+
+def test_config_overrides(tmp_path: Path) -> None:
+    cfg_file = tmp_path / "c.toml"
+    cfg_file.write_text("[model]\nn_layer = 2\n[train]\nlr = 1e-3\n")
+    cfg = load_config(
+        str(cfg_file), ["train.lr=3e-4", "data.path=/dev/shm/x", "data.min_rating=1200", "train.compile=true"]
+    )
+    assert cfg.train.lr == 3e-4 and cfg.data.path == "/dev/shm/x" and cfg.data.min_rating == 1200
+    assert cfg.train.compile is True and cfg.model == {"n_layer": 2}
