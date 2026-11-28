@@ -75,6 +75,17 @@ read-only on port 8000.
 | Download 6 GB of 2026-10 and preprocess | CPU, 16 vCPU | `prep` | `scripts/jobs/download.sh` + `chessgpt-prepare` |
 | Smoke test → LR sweeps → plan → full run → Elo ladder | 1× H100 SXM | `gpu_smoke` | `scripts/jobs/gpu_smoke.sh` |
 
+Pod settings used (Runpod, data center US-CA-2):
+
+```text
+image:    runpod/pytorch:1.0.2-cu1281-torch280-ubuntu2404
+volume:   one network volume (60 GB) mounted at /workspace on every pod (data, runs, checkpoints)
+ports:    8000/http          (read results at https://<pod-id>-8000.proxy.runpod.net/)
+command:  bash -c "git clone -b <branch> https://github.com/dewansa/undefined-ml /root/code && bash /root/code/scripts/pod_job.sh; sleep infinity"
+prep pod: cpu3c, 16 vCPU;  env JOB=prep PGN=/workspace/raw/lichess_2026-10_first6GB.pgn.zst BYTES=6000000000 PARTS=5 MAX_GAMES=10000000
+GPU pod:  1x H100 SXM;     env JOB=gpu_smoke FULL_MINUTES=120   (waits for /workspace/data/partial, then /workspace/data/full)
+```
+
 The GPU job leaves a marker file after each stage, so a restarted pod continues where it
 stopped, and training resumes from its last checkpoint. Configs live in `configs/`, and
 command-line overrides use `--set section.key=value`.
