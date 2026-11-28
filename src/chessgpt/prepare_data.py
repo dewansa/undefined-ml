@@ -82,8 +82,17 @@ def _chunks(
 
 
 def prepare(
-    pgn_path: str, out_dir: Path, workers: int, max_games: int | None, chunk_size: int = 1000
+    pgn_path: str,
+    out_dir: Path,
+    workers: int,
+    max_games: int | None,
+    chunk_size: int = 1000,
+    snapshot_at: int | None = None,
+    snapshot_dir: Path | None = None,
 ) -> dict[str, object]:
+    """Convert and filter. Optionally write an early, smaller copy of the dataset
+    (``snapshot_dir``) after ``snapshot_at`` kept games, so training experiments can
+    start while the rest is still being processed."""
     out_dir.mkdir(parents=True, exist_ok=True)
     vocab = Vocab()
     cfg = FilterConfig()
@@ -115,6 +124,14 @@ def prepare(
             if len(rows) and len(rows) % 200_000 < chunk_size:
                 rate = counts["read"] / (time.time() - t0)
                 print(f"kept {len(rows):,} / read {counts['read']:,} ({rate:,.0f} games/s)")
+            if (
+                snapshot_at
+                and snapshot_dir
+                and len(rows) >= snapshot_at
+                and not (snapshot_dir / "stats.json").exists()
+            ):
+                moves_file.flush()
+                write_snapshot(out_dir, snapshot_dir, rows, offset, counts, time.time() - t0, pgn_path, cfg)
             if max_games is not None and len(rows) >= max_games:
                 pool.terminate()
                 break
@@ -124,6 +141,26 @@ def prepare(
     stats = summarize(games, counts, time.time() - t0, pgn_path, cfg)
     (out_dir / "stats.json").write_text(json.dumps(stats, indent=2))
     return stats
+
+
+def write_snapshot(
+    out_dir: Path,
+    snap: Path,
+    rows: list[tuple[int, int, int, int, int, bool]],
+    n_moves: int,
+    counts: Counter[str],
+    seconds: float,
+    source: str,
+    cfg: FilterConfig,
+) -> None:
+    snap.mkdir(parents=True, exist_ok=True)
+    moves = np.fromfile(out_dir / "moves.bin", dtype=np.uint16, count=n_moves)
+    moves.tofile(snap / "moves.bin")
+    games = np.array(rows, dtype=GAME_DTYPE)
+    np.save(snap / "games.npy", games)
+    stats = summarize(games, counts, seconds, source, cfg)
+    (snap / "stats.json").write_text(json.dumps(stats, indent=2))  # written last: "ready"
+    print(f"snapshot with {len(rows):,} games written to {snap}", flush=True)
 
 
 def summarize(
@@ -162,8 +199,17 @@ def main() -> None:
     p.add_argument("--out", required=True, type=Path)
     p.add_argument("--workers", type=int, default=4)
     p.add_argument("--max-games", type=int, default=None, help="stop after keeping this many games")
+    p.add_argument("--snapshot-at", type=int, default=None, help="also write an early copy after N games")
+    p.add_argument("--snapshot-dir", type=Path, default=None)
     args = p.parse_args()
-    stats = prepare(args.pgn, args.out, args.workers, args.max_games)
+    stats = prepare(
+        args.pgn,
+        args.out,
+        args.workers,
+        args.max_games,
+        snapshot_at=args.snapshot_at,
+        snapshot_dir=args.snapshot_dir,
+    )
     print(json.dumps(stats, indent=2))
 
 

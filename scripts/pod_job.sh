@@ -26,8 +26,9 @@ echo "JOB=$JOB start $(date -u) sha=$(git rev-parse HEAD)" > "$LOG"
 case "$JOB" in
   prep)
     bash scripts/jobs/download.sh >> "$LOG" 2>&1 || { echo "download failed" >> "$LOG"; sleep infinity; }
-    rm -rf /workspace/data/full
+    rm -rf /workspace/data/full /workspace/data/partial
     uv run python -m chessgpt.prepare_data --pgn "$PGN" --out /workspace/data/full \
+      --snapshot-at "${SNAPSHOT_AT:-2000000}" --snapshot-dir /workspace/data/partial \
       --workers "$(( $(nproc) - 1 ))" --max-games "${MAX_GAMES:-10000000}" >> "$LOG" 2>&1
     cp /workspace/data/full/stats.json "$PUB/data_stats.json"
     ;;

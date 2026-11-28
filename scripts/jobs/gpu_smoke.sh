@@ -8,12 +8,18 @@ set -uo pipefail
 PUB=/workspace/public; R=/workspace/runs; S=$R/stages; mkdir -p "$R" "$S"
 export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
 nvidia-smi > "$PUB/nvidia_smi.txt" 2>&1
-until [ -f /workspace/data/full/stats.json ]; do echo "waiting for data $(date -u)" > "$PUB/gpu_waiting.txt"; sleep 15; done
-rm -f "$PUB/gpu_waiting.txt"
 # Train from local RAM, not the network volume (thousands of small random reads per step).
-mkdir -p /dev/shm/full && cp /workspace/data/full/{games.npy,moves.bin,stats.json} /dev/shm/full/
-cp /workspace/data/full/stats.json "$PUB/data_stats.json"
-DATA="--set data.path=\"/dev/shm/full\""
+# Smoke test and sweeps use an early 2M-game snapshot; the full run waits for all data.
+wait_data() {  # $1 = partial | full
+  until [ -f "/workspace/data/$1/stats.json" ]; do echo "waiting for $1 data $(date -u)" > "$PUB/gpu_waiting.txt"; sleep 15; done
+  rm -f "$PUB/gpu_waiting.txt"
+  if [ ! -f "/dev/shm/$1/stats.json" ]; then
+    mkdir -p "/dev/shm/$1" && cp "/workspace/data/$1"/{games.npy,moves.bin} "/dev/shm/$1/" && cp "/workspace/data/$1/stats.json" "/dev/shm/$1/"
+  fi
+  cp "/workspace/data/$1/stats.json" "$PUB/data_stats_$1.json"
+  DATA="--set data.path=\"/dev/shm/$1\""
+}
+wait_data partial
 uv run pytest -q > "$PUB/pytest_gpu.txt" 2>&1; echo "pytest exit=$?" >> "$PUB/pytest_gpu.txt"
 export_run() { mkdir -p "$PUB/runs/$1"; cp "$R/$1"/{scalars.jsonl,status.json,samples.txt,train.log} "$PUB/runs/$1/" 2>/dev/null; }
 fail() { echo "FAILED: $1 $(date -u)" > "$PUB/FAILED"; exit 1; }
@@ -49,6 +55,7 @@ for LR in 3e-4 6e-4 1.2e-3; do
 done
 
 # 4. Plan once (saved, so a restart resumes with the same schedule), then the full run.
+wait_data full
 if [ ! -f "$R/full/args.txt" ]; then
   mkdir -p "$R/full"
   uv run python scripts/plan_full_run.py "$R" > "$R/full/args.txt" 2> "$PUB/plan_stderr.txt" || fail "planner"
