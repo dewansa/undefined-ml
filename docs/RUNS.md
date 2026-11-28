@@ -22,7 +22,16 @@ in the Runpod console under Billing.
 | `prep` (partial snapshot) | d32aa07 | `prepare_data`, 15 workers | 2026-10 first 6 GB → first 2,000,002 kept of 3,232,402 read | CPU pod cpu3c 16 vCPU | 337 s for 2M games | (in prep row below) | 136.2M moves, median 63 plies, p99.9 208, median avg Elo 1592 | [stats](../runs/data/data_stats_2026-10_partial2M.json) |
 | `smoke_full` | 8d5fbec | `configs/full.toml`, 300 steps (stop at 150, resume), warmup 50, lr 6e-4 | 2M-game snapshot | 1× H100 SXM | 1.6 min training + 2× ~70 s compile | ~$0.4 | 470K real tok/s (560K padded), 38.1 GB peak, 77.8K real tokens/step, padding 24%; val loss 7.72 → 3.50, legal 0.3% → 80.1%; resume detected | [log](../runs/smoke_full/train.log) |
 
-(Rows for sweeps, full run and ladder are added as they finish.)
+| `prep` (full) | d32aa07 | `prepare_data`, 15 workers, `--max-games 10000000` | 2026-10 first 6 GB: 16,051,970 read → 10,000,129 kept (5,804,022 bullet, 108,871 short, 90,376 unrated, 35,572 termination) | CPU pod cpu3c 16 vCPU | 1,756 s (29 min) | CPU pod total 69 min ≈ $0.55 (incl. download, restarts) | 681.3M moves; 9,950,524 train / 49,605 val games | [stats](../runs/data/data_stats_2026-10.json) |
+| `sweep_small_lr{5e-4,1e-3,2e-3,4e-3,8e-3}` | d32aa07 | `configs/small.toml` (8×256, 6.6M), 1,000 steps, 49K-token batches, warmup 100 | 2M-game snapshot | 1× H100 SXM | ~1.5 min each | ≈ $0.6 total | val loss 3.051 / 2.717 / **2.545** / 2.560 / 3.183; legal 86.0 / 89.1 / 90.7 / 90.7 / 81.1% | [lr sweep](figures/lr_sweep.png) |
+| `sweep_full_lr{3e-4,6e-4,1.2e-3}` | d32aa07 | `configs/full.toml` (16×512, 52.4M), 500 steps, warmup 100 | 2M-game snapshot | 1× H100 SXM | ~3 min each incl. compile | ≈ $0.7 total | val loss 3.052 / 2.715 / **2.598**; legal 87.0 / 89.8 / 90.6% | [lr sweep](figures/lr_sweep.png) |
+
+**Plan chosen automatically** (`runs/full/plan.json`): lr = √(6e-4 × 1.2e-3) = **8.49e-4** (the top
+of the grid won, so the rule took the geometric mean of the top two), **40,067 steps**
+(0.171 s/step at a steady 455,857 tokens/s; 120 min budget − 6 min overhead), warmup 1,000.
+That is ≈ 3.1B training tokens ≈ 4.6 epochs over 681M moves.
+
+(Rows for the full run and the ladder are added as they finish.)
 
 ## Spend tally
 

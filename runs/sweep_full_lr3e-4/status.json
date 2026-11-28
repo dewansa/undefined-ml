@@ -1,0 +1,16 @@
+{
+ "step": 500,
+ "max_steps": 500,
+ "epoch": 0,
+ "tokens_seen": 38777865,
+ "elapsed_min": 1.7252007166544596,
+ "eta_min": 0.0,
+ "time": "10:42:56",
+ "train/loss": 3.364473581314087,
+ "train/lr": 3.0004163717953395e-05,
+ "train/grad_norm": 0.928985595703125,
+ "perf/tokens_per_s": 558467.6576980926,
+ "perf/padded_tokens_per_s": 673233.7627118733,
+ "perf/padding_fraction": 0.1425883024930954,
+ "perf/gpu_mem_gb": 38.052859392
+}

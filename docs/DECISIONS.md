@@ -150,6 +150,17 @@ Each entry: the decision, the evidence or prior work behind it, and what would c
   Up to about 4 epochs behaves almost like fresh data (Muennighoff et al. 2023, via the
   reviewer). We watch the train/val gap; snapshots at 25/50/75% let us fall back.
 
+### What the sweeps showed (measured)
+
+- **Small model (8×256):** a clean U-shape in validation loss over learning rate: 3.05 at
+  5e-4, 2.72 at 1e-3, **2.55 at 2e-3**, 2.56 at 4e-3, 3.18 at 8e-3.
+- **Full model (16×512):** still improving at the top of its grid: 3.05, 2.71, **2.60** at
+  3e-4, 6e-4, 1.2e-3.
+- **Cross-check:** the common width-scaling rule (LR ∝ 1/width) maps the small optimum to
+  2e-3 × 256/512 = 1e-3. That agrees with the rule's pick of 8.5e-4.
+- **Choice:** 8.5e-4 sits just below the short-sweep optimum, as intended for a run 80×
+  longer.
+
 ## Evaluation
 
 - Held-out metrics on a **fixed random sample** of validation games (1,000 in the full run;

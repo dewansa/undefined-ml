@@ -1,0 +1,1 @@
+--set train.lr=0.000848528 --set train.max_steps=40067 --set train.warmup_steps=1000
