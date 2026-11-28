@@ -115,8 +115,13 @@ def lr_sweep() -> None:
         plt.close(fig)
         return
     ax.set_xscale("log")
-    ticks = sorted({p for prefix in ("sweep_small_lr", "sweep_full_lr") for p in
-                    (float(d.name.removeprefix(prefix)) for d in RUNS.glob(prefix + "*"))})
+    ticks = sorted(
+        {
+            p
+            for prefix in ("sweep_small_lr", "sweep_full_lr")
+            for p in (float(d.name.removeprefix(prefix)) for d in RUNS.glob(prefix + "*"))
+        }
+    )
     ax.set_xticks(ticks, [f"{t:g}" for t in ticks], rotation=30)
     ax.minorticks_off()
     ax.set(xlabel="peak learning rate", ylabel="final validation loss", title="Learning-rate sweeps")
