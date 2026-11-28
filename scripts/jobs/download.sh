@@ -26,7 +26,8 @@ fetch_part() {  # resume part $1 until complete
     got=0; [ -f "$f" ] && got=$(stat -c %s "$f")
     if [ "$got" -gt "$want" ] || [ "$got" -lt 65536 ]; then rm -f "$f"; got=0; fi  # tiny file = saved error page
     [ "$got" -eq "$want" ] && { echo "part $i ok ($want bytes)"; return 0; }
-    curl -sS --fail -r "$(( start + got ))-$end" "$URL" >> "$f" || sleep $(( 2 + attempt ))
+    # --speed-limit/--speed-time: give up on a stalled connection after 15 s and reconnect
+    curl -sS --fail --speed-limit 300000 --speed-time 15 -r "$(( start + got ))-$end" "$URL" >> "$f" || sleep 2
   done
   echo "part $i FAILED"; return 1
 }
