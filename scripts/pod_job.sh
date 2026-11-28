@@ -11,21 +11,22 @@ cd /root/code
 (cd "$PUB" && nohup python3 -m http.server 8000 > /dev/null 2>&1 &)
 (while true; do { date -u; git -C /root/code rev-parse HEAD; nproc; free -g | head -2;
    nvidia-smi --query-gpu=name,utilization.gpu,memory.used,memory.total --format=csv 2>/dev/null;
-   ls -l /workspace/raw /workspace/data/* 2>/dev/null | head -30; df -h /workspace | tail -1; } > "$PUB/pod_status.txt" 2>&1; sleep 20; done &)
+   ls -l /workspace/raw /workspace/data/* 2>/dev/null | head -30; df -h /workspace | tail -1; } > "$PUB/pod_status_${JOB}.txt" 2>&1; sleep 20; done &)
 
 export PATH="$HOME/.local/bin:$PATH"
-command -v uv > /dev/null || pip install -q uv > "$PUB/setup.log" 2>&1
+command -v uv > /dev/null || pip install -q uv > "$PUB/setup_${JOB}.log" 2>&1
 EXTRA=cpu; command -v nvidia-smi > /dev/null && EXTRA=cu128
 # Keep the virtualenv and uv cache on the network volume so pod restarts are fast.
 export UV_PROJECT_ENVIRONMENT=/workspace/venv-$EXTRA UV_CACHE_DIR=/workspace/uv-cache UV_LINK_MODE=copy
-uv sync --extra "$EXTRA" >> "$PUB/setup.log" 2>&1
-echo "setup done extra=$EXTRA" >> "$PUB/setup.log"
+uv sync --extra "$EXTRA" >> "$PUB/setup_${JOB}.log" 2>&1
+echo "setup done extra=$EXTRA" >> "$PUB/setup_${JOB}.log"
 
 LOG="$PUB/${JOB}.log"
 echo "JOB=$JOB start $(date -u) sha=$(git rev-parse HEAD)" > "$LOG"
 case "$JOB" in
   prep)
     bash scripts/jobs/download.sh >> "$LOG" 2>&1 || { echo "download failed" >> "$LOG"; sleep infinity; }
+    rm -rf /workspace/data/full
     uv run python -m chessgpt.prepare_data --pgn "$PGN" --out /workspace/data/full \
       --workers "$(( $(nproc) - 1 ))" --max-games "${MAX_GAMES:-10000000}" >> "$LOG" 2>&1
     cp /workspace/data/full/stats.json "$PUB/data_stats.json"

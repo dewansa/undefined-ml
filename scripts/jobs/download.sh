@@ -8,6 +8,11 @@ URL=${URL:-https://database.lichess.org/standard/lichess_db_standard_rated_2026-
 OUT=${PGN:-/workspace/raw/lichess_2026-10_prefix.pgn.zst}
 BYTES=${BYTES:-6000000000}
 PARTS=${PARTS:-8}
+# Repair: an earlier buggy run marked an incomplete file as done. Cut it back to the
+# last known-good prefix and download the rest again.
+if [ -f "$OUT.done" ] && [ "$(stat -c %s "$OUT")" -ne "$BYTES" ] && [ -n "${REPAIR_TRUNCATE:-}" ]; then
+  echo "repair: truncating $OUT to $REPAIR_TRUNCATE"; truncate -s "$REPAIR_TRUNCATE" "$OUT"; rm -f "$OUT.done" "$OUT".part*
+fi
 if [ -f "$OUT.done" ]; then echo "already downloaded"; exit 0; fi
 HAVE=0; [ -f "$OUT" ] && HAVE=$(stat -c %s "$OUT")
 echo "have $HAVE bytes, want $BYTES in $PARTS parallel parts"
