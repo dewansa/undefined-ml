@@ -121,7 +121,7 @@ def play_terminal(player: ModelPlayer, human_color: chess.Color) -> None:
 
 PAGE = """<!doctype html><html><head><meta charset="utf-8"><title>ChessGPT live</title>
 <style>body{font-family:system-ui;margin:24px;background:#111;color:#eee;display:flex;gap:32px}
-#board svg{width:min(80vh,90vw);height:auto;cursor:pointer}button,select{font-size:16px;margin:4px}
+#board svg{width:min(80vh,90vw);height:auto;cursor:pointer}#board svg *{pointer-events:none}#board svg rect.square{pointer-events:all}button,select{font-size:16px;margin:4px}
 #info{max-width:420px}table{border-collapse:collapse}td{padding:2px 8px}.bar{background:#4a8;height:10px}
 </style></head><body><div id="board"></div><div id="info"><h2>ChessGPT</h2>
 <p>Click a piece, then a square. The model only ever saw move strings &mdash; never a board.</p>
