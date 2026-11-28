@@ -200,3 +200,22 @@ def test_config_overrides(tmp_path: Path) -> None:
     )
     assert cfg.train.lr == 3e-4 and cfg.data.path == "/dev/shm/x" and cfg.data.min_rating == 1200
     assert cfg.train.compile is True and cfg.model == {"n_layer": 2}
+
+
+def test_ladder_summary_and_rating_fit() -> None:
+    from chessgpt.ladder import GameResult, elo_from_score, fit_rating, summarize
+
+    d, lo, hi = elo_from_score(0.5, 100)
+    assert abs(d) < 1e-9 and lo < 0 < hi  # 50% score = equal strength
+    assert abs(elo_from_score(0.76, 100)[0] - 200) < 5  # 76% is about +200
+    r, half = fit_rating([(1500, 1.0), (1500, 0.0)] * 50)
+    assert abs(r - 1500) < 1 and 50 < half < 150
+    games = [
+        GameResult(1500, 2000, i % 2 == 0, s, 80, t, "")
+        for i, (s, t) in enumerate(
+            [(1.0, "CHECKMATE"), (0.5, "THREEFOLD_REPETITION"), (0.0, "CHECKMATE"), (0.5, "ply_limit")]
+        )
+    ]
+    row = summarize(games)["per_level"][0]  # type: ignore[index]
+    assert row["wins"] == 1 and row["draws"] == 2 and row["score"] == 0.5
+    assert row["terminations"] == {"CHECKMATE": 2, "THREEFOLD_REPETITION": 1, "ply_limit": 1}

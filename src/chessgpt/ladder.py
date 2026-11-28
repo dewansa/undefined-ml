@@ -70,7 +70,9 @@ def _init_worker(cfg: MatchConfig) -> None:
 def play_one(args: tuple[MatchConfig, int, int, int]) -> GameResult:
     cfg, level, cond_elo, game_index = args
     assert _player is not None and _engine is not None
-    torch.manual_seed(game_index * 7919 + level + cond_elo)
+    # Same seed for game i at every level and Elo token: paired openings make the
+    # comparisons fairer (differences come from the setting, not from the openings).
+    torch.manual_seed(game_index * 7919)
     _player.white_elo = _player.black_elo = cond_elo
     _engine.configure({"UCI_LimitStrength": True, "UCI_Elo": level})
     model_white = game_index % 2 == 0
@@ -148,6 +150,10 @@ def summarize(games: list[GameResult]) -> dict[str, object]:
                 "elo_estimate": level + d,
                 "elo_ci95": [level + lo, level + hi],
                 "avg_plies": sum(g.plies for g in gs) / n,
+                # how games ended, e.g. CHECKMATE, THREEFOLD_REPETITION, STALEMATE, ply_limit
+                "terminations": {
+                    t: sum(g.termination == t for g in gs) for t in sorted({g.termination for g in gs})
+                },
             }
         )
     fits = {}

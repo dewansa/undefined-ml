@@ -74,7 +74,7 @@ if [ ! -f "$S/ladder" ]; then
   touch "$S/ladder"
 fi
 if [ ! -f "$S/cond" ]; then
-  NAME=cond LEVELS=1500 COND=1200,1600,2000,2400,2600 GAMES=60 bash scripts/jobs/ladder.sh || fail "cond ladder"
+  NAME=cond LEVELS=1500 COND=1200,1500,1800,2100,2400 GAMES=${COND_GAMES:-80} bash scripts/jobs/ladder.sh || fail "cond ladder"
   touch "$S/cond"
 fi
 echo "all done $(date -u)" > "$PUB/ALL_DONE"

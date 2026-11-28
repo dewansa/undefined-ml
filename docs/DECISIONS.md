@@ -224,3 +224,7 @@ Each entry: the decision, the evidence or prior work behind it, and what would c
 | 31 | slides | low | Closing claim "learned the board" overclaims without probing | **Fixed**: "strongly suggests it tracks the board"; probing listed as the test |
 | 32 | slides | low | Flow: demo after lessons; part numbering inconsistent | **Fixed**: reordered (demo after results), parts renumbered 1–10 |
 | 33 | owner request | — | Links to online materials | **Done**: 56 links in `docs/lecture/links.json`, each fetched and checked by a subagent; shown under each slide and on a reading-list slide |
+| 34 | ML (67% check) | none | No rollback threshold hit: val − train (1000-step window) −0.004 in epoch 1, +0.007 in epoch 2, +0.005 at 27K; projected about +0.02 at the end | Let it finish; snapshot 30050 kept as fallback |
+| 35 | ML (67% check) | medium | Elo-token sweep underpowered and unpaired (seed depended on the token) | **Fixed**: seed depends only on the game index (paired openings across tokens and levels); 80 games per token |
+| 36 | ML (67% check) | low | The 2600 token falls in the sparse ≥2500 bucket | **Fixed**: tokens 1200/1500/1800/2100/2400 |
+| 37 | ML (67% check) | low | Separate repetition draws from ply-limit draws | **Fixed**: per-level termination counts in the ladder results; unit test added |
