@@ -1,0 +1,409 @@
+{
+ "method": {
+  "checkpoint": "/workspace/runs/full/final.pt",
+  "stockfish": "/workspace/stockfish/stockfish/stockfish-ubuntu-x86-64-avx2",
+  "movetime": 0.1,
+  "opening_plies": 4,
+  "max_plies": 250,
+  "cond_elo": 2000,
+  "device": "cuda",
+  "workers": 12,
+  "seconds": 181.36942601203918,
+  "games_planned": 400,
+  "opening_book": [
+   [
+    "e2e4",
+    "e7e6",
+    "d2d4",
+    "d7d5"
+   ],
+   [
+    "d2d4",
+    "d7d5",
+    "c1g5",
+    "g8f6"
+   ],
+   [
+    "d2d4",
+    "d7d6",
+    "b1c3",
+    "g8f6"
+   ],
+   [
+    "e2e4",
+    "b8c6",
+    "g1f3",
+    "d7d5"
+   ],
+   [
+    "e2e4",
+    "e7e6",
+    "d2d4",
+    "c7c5"
+   ],
+   [
+    "d2d4",
+    "d7d5",
+    "e2e4",
+    "d5e4"
+   ],
+   [
+    "d2d4",
+    "c7c6",
+    "e2e4",
+    "d7d5"
+   ],
+   [
+    "e2e4",
+    "d7d5",
+    "e4d5",
+    "d8d5"
+   ],
+   [
+    "d2d4",
+    "g8f6",
+    "c1f4",
+    "g7g6"
+   ],
+   [
+    "g1f3",
+    "c7c5",
+    "e2e4",
+    "b8c6"
+   ],
+   [
+    "e2e4",
+    "c7c5",
+    "g1f3",
+    "b8c6"
+   ],
+   [
+    "c2c4",
+    "c7c6",
+    "b1c3",
+    "d7d5"
+   ],
+   [
+    "c2c4",
+    "c7c6",
+    "e2e4",
+    "d7d6"
+   ],
+   [
+    "d2d4",
+    "d7d5",
+    "b1c3",
+    "e7e6"
+   ],
+   [
+    "d2d4",
+    "g8f6",
+    "c2c4",
+    "e7e6"
+   ],
+   [
+    "e2e4",
+    "d7d6",
+    "f2f4",
+    "g7g6"
+   ],
+   [
+    "d2d4",
+    "d7d5",
+    "c2c4",
+    "d5c4"
+   ],
+   [
+    "e2e4",
+    "e7e5",
+    "g1f3",
+    "d7d6"
+   ],
+   [
+    "d2d4",
+    "d7d5",
+    "c2c4",
+    "g8f6"
+   ],
+   [
+    "e2e4",
+    "c7c6",
+    "g2g3",
+    "d7d5"
+   ],
+   [
+    "e2e4",
+    "d7d5",
+    "e4d5",
+    "c7c6"
+   ],
+   [
+    "d2d4",
+    "e7e6",
+    "c2c4",
+    "c7c6"
+   ],
+   [
+    "e2e4",
+    "c7c5",
+    "d2d4",
+    "c5d4"
+   ],
+   [
+    "d2d4",
+    "g8f6",
+    "b1c3",
+    "g7g6"
+   ],
+   [
+    "e2e4",
+    "c7c5",
+    "g1f3",
+    "d7d6"
+   ],
+   [
+    "g1f3",
+    "d7d5",
+    "d2d4",
+    "g8f6"
+   ],
+   [
+    "c2c3",
+    "g8f6",
+    "d1c2",
+    "e7e6"
+   ],
+   [
+    "e2e4",
+    "e7e5",
+    "d2d4",
+    "e5d4"
+   ],
+   [
+    "e2e4",
+    "e7e5",
+    "g1f3",
+    "b8c6"
+   ],
+   [
+    "e2e3",
+    "g7g6",
+    "g1e2",
+    "f8g7"
+   ],
+   [
+    "d2d4",
+    "e7e6",
+    "c2c4",
+    "g8f6"
+   ],
+   [
+    "g1f3",
+    "e7e6",
+    "c2c4",
+    "d7d6"
+   ],
+   [
+    "d2d4",
+    "d7d5",
+    "c2c4",
+    "e7e6"
+   ],
+   [
+    "e2e4",
+    "c7c6",
+    "g1f3",
+    "d7d6"
+   ],
+   [
+    "d2d4",
+    "g7g6",
+    "c1g5",
+    "f8g7"
+   ],
+   [
+    "e2e4",
+    "c7c5",
+    "g1f3",
+    "e7e6"
+   ],
+   [
+    "g1f3",
+    "c7c6",
+    "g2g3",
+    "d7d5"
+   ],
+   [
+    "d2d4",
+    "d7d5",
+    "c1f4",
+    "b8c6"
+   ],
+   [
+    "d2d4",
+    "c7c5",
+    "d4d5",
+    "e7e6"
+   ],
+   [
+    "e2e4",
+    "e7e5",
+    "f2f4",
+    "d7d5"
+   ],
+   [
+    "d2d4",
+    "d7d5",
+    "g1f3",
+    "g8f6"
+   ],
+   [
+    "e2e4",
+    "c7c5",
+    "g1f3",
+    "a7a6"
+   ],
+   [
+    "b2b3",
+    "d7d5",
+    "c1b2",
+    "c8f5"
+   ],
+   [
+    "e2e3",
+    "c7c5",
+    "c2c4",
+    "e7e6"
+   ],
+   [
+    "b2b3",
+    "d7d5",
+    "c1b2",
+    "c7c5"
+   ],
+   [
+    "d2d4",
+    "c7c6",
+    "g1f3",
+    "d7d5"
+   ],
+   [
+    "e2e4",
+    "d7d5",
+    "e4e5",
+    "e7e6"
+   ],
+   [
+    "d2d4",
+    "d7d5",
+    "b1c3",
+    "c8g4"
+   ],
+   [
+    "e2e4",
+    "b8c6",
+    "g1f3",
+    "e7e5"
+   ],
+   [
+    "e2e4",
+    "e7e5",
+    "f2f4",
+    "d7d6"
+   ]
+  ],
+  "stockfish_options": "UCI_LimitStrength=true, UCI_Elo=<level>, Threads=1, Hash=16"
+ },
+ "per_level": [
+  {
+   "stockfish_elo": 1320,
+   "cond_elo": 2000,
+   "games": 100,
+   "wins": 72,
+   "draws": 9,
+   "losses": 19,
+   "score": 0.765,
+   "elo_estimate": 1525.0374291527526,
+   "elo_ci95": [
+    1452.459790185924,
+    1618.760797973874
+   ],
+   "avg_plies": 80.53,
+   "terminations": {
+    "CHECKMATE": 91,
+    "STALEMATE": 4,
+    "THREEFOLD_REPETITION": 5
+   }
+  },
+  {
+   "stockfish_elo": 1500,
+   "cond_elo": 2000,
+   "games": 100,
+   "wins": 50,
+   "draws": 10,
+   "losses": 40,
+   "score": 0.55,
+   "elo_estimate": 1534.8600702875601,
+   "elo_ci95": [
+    1466.8876352975856,
+    1605.6389346262447
+   ],
+   "avg_plies": 87.96,
+   "terminations": {
+    "CHECKMATE": 90,
+    "STALEMATE": 2,
+    "THREEFOLD_REPETITION": 8
+   }
+  },
+  {
+   "stockfish_elo": 1700,
+   "cond_elo": 2000,
+   "games": 100,
+   "wins": 34,
+   "draws": 23,
+   "losses": 43,
+   "score": 0.455,
+   "elo_estimate": 1668.645957752188,
+   "elo_ci95": [
+    1598.0837963594872,
+    1736.6875715033334
+   ],
+   "avg_plies": 95.59,
+   "terminations": {
+    "CHECKMATE": 77,
+    "STALEMATE": 1,
+    "THREEFOLD_REPETITION": 22
+   }
+  },
+  {
+   "stockfish_elo": 1900,
+   "cond_elo": 2000,
+   "games": 100,
+   "wins": 23,
+   "draws": 16,
+   "losses": 61,
+   "score": 0.31,
+   "elo_estimate": 1761.0050412388068,
+   "elo_ci95": [
+    1679.4738534065873,
+    1830.0328968969327
+   ],
+   "avg_plies": 96.23,
+   "terminations": {
+    "CHECKMATE": 84,
+    "INSUFFICIENT_MATERIAL": 1,
+    "THREEFOLD_REPETITION": 15
+   }
+  }
+ ],
+ "mle_fit_by_cond_elo": {
+  "2000": {
+   "elo": 1622.7839039413889,
+   "ci95": [
+    1582.8277323908032,
+    1662.7400754919745
+   ],
+   "games": 400
+  }
+ }
+}

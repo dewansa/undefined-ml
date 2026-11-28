@@ -1,0 +1,59 @@
+{
+  "source": "/tmp/claude-0/devdata/2013-01.pgn.zst",
+  "filter_config": {
+    "min_base_seconds_plus_40_increments": 180,
+    "allowed_terminations": [
+      "Normal",
+      "Time forfeit"
+    ],
+    "min_plies": 10,
+    "min_rating": 0
+  },
+  "seconds": 23.0,
+  "funnel": {
+    "read": 121332,
+    "drop_bullet_or_unknown_time_control": 33252,
+    "drop_missing_rating": 128,
+    "kept": 86613,
+    "drop_too_short": 1339
+  },
+  "games_kept": 86613,
+  "games_val": 435,
+  "total_moves": 5946090,
+  "length_percentiles": {
+    "50": 64.0,
+    "90": 113.0,
+    "95": 129.0,
+    "99": 161.0,
+    "99.9": 216.3880000000063
+  },
+  "length_mean": 68.65124173045616,
+  "avg_elo_percentiles": {
+    "1": 1201.0,
+    "10": 1360.0,
+    "50": 1565.0,
+    "90": 1804.0,
+    "99": 1990.0
+  },
+  "avg_elo_histogram_100": {
+    "900": 6,
+    "1000": 97,
+    "1100": 724,
+    "1200": 3352,
+    "1300": 8977,
+    "1400": 16802,
+    "1500": 20335,
+    "1600": 16624,
+    "1700": 10687,
+    "1800": 5784,
+    "1900": 2484,
+    "2000": 664,
+    "2100": 76,
+    "2200": 1
+  },
+  "duration_histogram": {
+    "blitz_180_479": 45778,
+    "rapid_480_1499": 38227,
+    "classical_1500+": 2608
+  }
+}

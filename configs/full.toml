@@ -1,0 +1,20 @@
+# Full-run model: deep and fairly narrow (see docs/DECISIONS.md). 16 layers x 512 = ~52M params.
+[model]
+n_layer = 16
+n_head = 8
+d_model = 512
+max_seq_len = 256
+
+[data]
+path = "/workspace/data/full"
+tokens_per_batch = 98304   # 96K tokens per step incl. padding (prior work: 100-125K)
+
+[train]
+lr = 6e-4
+warmup_steps = 500
+max_steps = 20000
+log_interval = 25
+eval_interval = 1000
+eval_games = 1000
+ckpt_interval = 1000
+compile = true

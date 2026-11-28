@@ -218,3 +218,13 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Project data / artifacts (never commit)
+data/
+checkpoints/
+*.pt
+*.pgn
+*.pgn.zst
+*.bin
+*.npy
+tb/

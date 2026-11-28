@@ -1,0 +1,36 @@
+step 0
+  [0 plies; illegal move e4d6 at ply 0]
+  [0 plies; illegal move e8e1 at ply 0]
+
+step 200
+e2e4 e7e5 g1f3  [3 plies; illegal move g1f3 at ply 3]
+e2e4 d7d5 c2c3  [3 plies; illegal move e8g8 at ply 3]
+
+step 400
+e2e4 g8f6 g1f3 e7e5 d2d4 d8e7 c2c3 b8c6 f1b5 c6d4 f3d4  [11 plies; illegal move e5f4 at ply 11]
+e2e4 e7e5 d2d4 b8c6 f2f3 f8e7 f1c4  [7 plies; illegal move e8g8 at ply 7]
+
+step 600
+d2d4 e7e6 c2c4 a7a6 b1c3 f8b4 g2g3 b4c3 b2c3 f7f5 c1b2  [11 plies; illegal move c3e2 at ply 11]
+d2d4 d7d5 c2c3 b8c6 g1f3 c8f5 f3e5 g8f6 f2f3 a7a6  [10 plies; illegal move c2c4 at ply 10]
+
+step 800
+e2e4 e7e5 g1f3 d7d6 f1c4 g8f6 b1c3 a7a6 h2h3 g7g6 d2d3 f8g7 a2a4 e8g8 c1f4  [15 plies; illegal move a7a6 at ply 15]
+e2e4 e7e5 g1f3 g8f6 b1c3 d7d6 d2d3 b8c6  [8 plies; illegal move e5d6 at ply 8]
+
+step 1000
+e2e4 e7e6 d2d4 d7d5 e4d5 e6d5 c2c4 d5c4 f1c4 g8f6 b1c3 f8c5 g1e2 b7b5 c4b3 c8a6 e1g1  [17 plies; illegal move a7a6 at ply 17]
+d2d4 d7d5 c2c4 e7e6 b1c3 c7c6 g1f3 g8f6 c1g5 h7h6 g5f6 d8f6 e2e3 f8d6 f1d3 e8g8 e1g1  [17 plies; illegal move d4e5 at ply 17]
+
+step 1200
+d2d4 d7d5 c2c4 b8c6 e2e3  [5 plies; illegal move d5e4 at ply 5]
+e2e4 c7c5 g1f3 b8c6 f1b5  [5 plies; illegal move c8g4 at ply 5]
+
+step 1400
+e2e4 e7e5 f2f4 e5f4 g1f3 d7d6 f1c4 h7h6 d2d3 c7c5 d3d4 b8c6 c2c3 a7a6 e1g1 f8e7 d4d5 c6e5 f3e5 d6e5  [20 plies; illegal move c6d6 at ply 20]
+e2e4 e7e6 f2f4 b8c6 g1f3 d7d6 b1c3 a7a6 h2h3 g8f6 d2d3 f8e7 c1d2 e8g8 a2a4 h7h6  [16 plies; illegal move a2a3 at ply 16]
+
+step 1500
+e2e4 e7e5 d2d4 e5d4 c2c3 d4c3 f1c4  [7 plies; illegal move h8a8 at ply 7]
+e2e4 c7c5 g1f3 b8c6 d2d4 c5d4 f3d4 g7g6 b1c3 f8g7 c1e3 e7e5 d4f3  [13 plies; illegal move c5b6 at ply 13]
+

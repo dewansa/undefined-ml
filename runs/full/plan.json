@@ -1,0 +1,24 @@
+{
+ "lr": 0.000848528137423857,
+ "max_steps": 40067,
+ "warmup_steps": 1000,
+ "minutes_budget": 120.0,
+ "overhead_minutes": 6.0,
+ "sec_per_step": 0.17071392146163666,
+ "steady_tokens_per_s": 455857.3352837047,
+ "real_tokens_per_step": 77821.19333333333,
+ "sweep": [
+  {
+   "lr": 0.0003,
+   "val_loss": 3.0516670614422177
+  },
+  {
+   "lr": 0.0006,
+   "val_loss": 2.714657254041312
+  },
+  {
+   "lr": 0.0012,
+   "val_loss": 2.597764745678019
+  }
+ ]
+}
