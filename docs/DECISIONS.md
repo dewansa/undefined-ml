@@ -1,0 +1,200 @@
+# Design decisions
+
+Each entry: the decision, the evidence or prior work behind it, and what would change it.
+"RW" refers to [RELATED_WORK.md](RELATED_WORK.md). Measured numbers come from files under
+`runs/`; estimates are marked as such.
+
+## Context and constraints (2026-11-28)
+
+- The lecture is at 09:00 PST on the same day the work started (01:30 PST), so the whole
+  stage, including the full run and the Elo ladder, had to fit in about 6 hours of wall clock.
+  The owner ranked priorities as: **code and teaching material first**, then results.
+- Budget: $30 of Runpod in total.
+- The Runpod API key **cannot run commands inside pods** (`exec-pod` returns 403) and
+  **cannot read billing** (403). Consequences:
+  - Every pod runs a job script from this public repo as its start command
+    (`scripts/pod_job.sh`) and serves `/workspace/public` read-only over HTTP. Results come
+    back by reading that over the Runpod proxy.
+  - Spend is tracked as hourly price × uptime, from the pods' own `cost` field and
+    timestamps, not from billing data (see RUNS.md).
+- The owner pre-approved the full run within limits: healthy smoke test, no blocking
+  reviewer findings, projected spend under $30 with margin. The GPU job therefore chains
+  smoke test → sweeps → automatic plan → full run → ladder without waiting at a go/no-go gate.
+
+## Tokenization
+
+- **One token per UCI move, with the vocabulary enumerated from geometry**: queen-shaped
+  plus knight-shaped from→to pairs, plus promotions. That gives 1,792 + 176 = 1,968 move
+  tokens. Adding 3 specials and 34 Elo markers gives a vocabulary of **2,005**.
+  - Why: every legal move is in the vocabulary by construction, with no "unknown move"
+    token, and the whole thing fits on one slide.
+  - Toshniwal et al. used square-level tokens and Karvonen used characters (RW). Move
+    tokens make sequences 2–5× shorter, so the same compute covers more games.
+  - Tested: every legal move in 200 random games round-trips.
+- **Moves are stored on disk relative to the first move token** (0..1967), so the Elo
+  bucket scheme can change without reprocessing the data.
+
+## Elo markers
+
+- Format: `<bos> <W:bucket> <B:bucket> moves… <eos>`.
+- **100-point buckets from <1000 to ≥2500** (17 per color).
+  - Maia-2 used 100-point buckets clamped at <1000 and ≥2000 (RW).
+  - Lichess 2026 ratings reach well above 2000 (median ≈ 1,600 in the dev month, and
+    higher in 2026, see `runs/data/`), so we extend the top end to 2500.
+- **Separate White and Black tokens**, so the token itself says who is who.
+- **Markers are masked out of the loss.** They are conditioning information, not something
+  to predict. Tested in `test_collate_shifts_and_masks_markers_and_padding`.
+- **No rating filter; condition instead.**
+  - Transcendence (Zhang et al. 2024, RW): argmax decoding of models trained on low-rated
+    data beat the data, and the gain came from diversity. Their 1500-capped model did not
+    improve.
+  - A rating filter would also shrink the data we can prepare in the time available.
+  - The ML reviewer agreed: "keep all ratings with conditioning".
+- **At play time both markers get the same token** (default 2000). We also measure
+  strength as a function of this token.
+
+## Data
+
+- Source: Lichess standard rated games, **2026-10** for the full run, **2013-01** for local
+  development.
+- Only the **first 6 GB of the 30 GB monthly dump** was used: a prefix of a `.zst` stream is
+  still readable. That is about 10M games after filtering (estimate before processing).
+  - Why: preprocessing time. SAN→UCI replay runs at ~950 games/s per core (measured on the
+    dev month), and the prep pod has 15 worker cores.
+  - Downloads use 5 parallel range requests. The first attempt with 8 parallel requests
+    got 3 error replies that a buggy script concatenated into the file. The script now
+    uses `curl --fail`, resumes each part to its exact size, and includes a repair step.
+    See LESSONS.md.
+- Filters, measured on 2013-01 (`runs/dev-cpu/data_stats_2013-01.json`):
+
+  | Filter | Rule | Why |
+  |---|---|---|
+  | Bullet | drop if base + 40 × increment < 180 s (Lichess's own definition) | time-pressure noise, as in Maia |
+  | Termination | keep `Normal` and `Time forfeit`; drop `Abandoned`, `Rules infraction`, `Unterminated` | |
+  | Short games | drop if < 10 plies | |
+  | Rating | none | see above |
+
+- **Maximum length 252 plies** (3 prefix tokens + 252 moves + `<eos>` = 256). On the dev
+  month the 99.9th percentile is 216 plies. Longer games are truncated and get no `<eos>`.
+- **Train/val split by game**: crc32 of the game URL, 0.5% goes to validation.
+  Deterministic, and positions from one game never cross. The reviewer confirmed there is
+  no leakage.
+- **Storage**: `moves.bin` (uint16, all games back to back) plus `games.npy` (offset, length,
+  ratings, duration, split), memory-mapped at training time and copied to `/dev/shm` on the
+  GPU pod (reviewer finding: avoid random small reads from the network volume).
+
+## Batching
+
+- **Length bucketing with a token budget.** Shuffle, take pools of 20,000 games, sort each
+  pool by length, fill each batch up to a fixed number of tokens (rows × padded length),
+  then shuffle the batches.
+  - The first version used a fixed number of games per batch (1,536). **Both reviewers
+    found** that the last batch of each sorted pool would then be 1536 × 256 tokens, about
+    100–190 GB of activations: a certain out-of-memory crash on an 80 GB H100, once every
+    50 steps. The fixed token budget keeps memory and work per step constant.
+- Measured padding on the dev month: about 15% with bucketing, versus about 60% for random
+  batches. Most of the remaining padding comes from rounding lengths up to a multiple of 16,
+  which keeps the number of distinct shapes small for `torch.compile`.
+- Right padding plus causal attention means no attention mask is needed: real tokens never
+  attend to later padding, and padded targets are ignored.
+
+## Model
+
+- **Decoder-only transformer with pre-norm RMSNorm, SwiGLU (hidden 8/3·C, rounded to 64),
+  RoPE (base 10,000, interleaved pairs), causal SDPA, no biases, no dropout and tied
+  embeddings.** This is the LLaMA recipe (RW). The README has the GPT-2 comparison.
+- **Tied embeddings: kept.** They save 1M parameters, and the reviewers raised no
+  objection. Not ablated, for lack of time.
+- **Full model 16 layers × 512 wide, 8 heads (head dim 64), about 52M parameters.**
+  - This is the same shape as Karvonen's and Zhang's chess models (RW), and deep-and-thin
+    is the MobileLLM finding.
+  - The ML reviewer judged 51–52M right for this budget: the run is limited by data, not
+    compute, so a smaller model would only repeat more epochs. Karvonen found 16 layers
+    clearly stronger than 8.
+- **Small model for sweeps: 8 × 256** (about 6.6M parameters). **Dev model: 4 × 128**
+  (1.1M parameters).
+- QK-norm and z-loss (Wortsman et al., RW) were not added. They are levers if the run is
+  unstable; none was needed (see RUNS.md).
+
+## Training hyperparameters
+
+- **AdamW, β = (0.9, 0.95), weight decay 0.1, grad clip 1.0, bf16 autocast**: the recipe
+  both closest papers used (RW).
+- **No weight decay on the tied embedding or the norm gains.** The ML reviewer pointed out
+  that decaying the embedding shrinks rare moves such as promotions.
+- **Batch about 96K tokens per step, including padding** (82–85K real tokens).
+  - Prior work used 100–125K tokens per step. We chose slightly less to leave memory
+    headroom without activation checkpointing.
+- **LR schedule**: linear warmup (min(1000, 5% of steps)), cosine decay to 10%.
+- **Learning rate chosen by two sweeps**, with the rule fixed before seeing results
+  (`scripts/plan_full_run.py`):
+  - The small model is swept over {5e-4, 1e-3, 2e-3, 4e-3, 8e-3} for 1,000 steps.
+  - The full model is swept over {3e-4, 6e-4, 1.2e-3} for 500 steps.
+  - Pick the full-model LR with the lowest validation loss; ties within 0.01 go to the
+    smaller LR.
+  - Short sweeps favour high LRs (ML reviewer), so if the winner is the top of the grid
+    we take the geometric mean of the top two values, and we never exceed 1e-3.
+- **Length of the full run**: as many steps as fit into 120 minutes.
+  - Seconds per step come from steady-state throughput in the smoke test, after
+    compilation, plus a 6-minute allowance for compilation, evaluation and checkpoints.
+  - The first planner measured elapsed time over 500 steps including compile and took the
+    worst sweep. The ML reviewer estimated this would have used only about 55% of the
+    budget.
+- **Token budget vs Chinchilla**: about 20 tokens per parameter would be about 1B tokens.
+  The run sees several billion (see RUNS.md), more than Chinchilla-optimal. That is the
+  right side to err on: we care about the strength of a small model at inference time,
+  not about training-compute efficiency.
+- **Multiple epochs.** 10M games is roughly 0.8B tokens, so the run makes several passes.
+  Up to about 4 epochs behaves almost like fresh data (Muennighoff et al. 2023, via the
+  reviewer). We watch the train/val gap; snapshots at 25/50/75% let us fall back.
+
+## Evaluation
+
+- Held-out metrics on a **fixed random sample** of validation games (1,000 in the full run;
+  the first version took the first N games in file order, which the reviewer flagged):
+  - validation loss;
+  - top-1 agreement with the human move, overall and from ply 10 on (Maia skips the first
+    10 plies);
+  - legal rate of the unmasked top token, by ply bucket.
+- **Elo ladder**:
+  - Opponent: Stockfish 17.1 official release, `UCI_LimitStrength=true`, `UCI_Elo` ∈
+    {1320, 1500, 1700, 1900}, 0.1 s per move, 1 thread, 16 MB hash, `ucinewgame` before
+    every game.
+  - 100 games per level, colors alternating, conditioning token 2000.
+  - Opening variety: the model samples its moves at T = 1 while the game is shorter than
+    4 plies, then plays argmax.
+  - A game still running at 250 plies is a draw.
+  - Rating: Elo from the score at each level, plus a maximum-likelihood fit to all games
+    with a Fisher-information 95% interval.
+  - Prior setups we compare against (RW): Karvonen used Stockfish level 0 at 0.1 s per move
+    over 1,000 games; Zhang used Stockfish levels 1/3/5 at 100 ms, rated with Glicko-2.
+  - **Caveat (ML reviewer):** UCI_Elo is calibrated at a longer time control. At 0.1 s per
+    move Stockfish may play weaker than its label, which would flatter our model. Stockfish
+    ladder ratings are not Lichess or FIDE ratings.
+- **Strength vs conditioning token**: 60 games against UCI_Elo 1500 for each of the
+  tokens 1200, 1600, 2000, 2400 and 2600.
+
+## Reviewer findings and what we did
+
+| # | Reviewer | Severity | Finding | Decision |
+|---|---|---|---|---|
+| 1 | code + ML | critical/high | Fixed games-per-batch → 1536 × 256 batches would run out of memory | **Fixed**: token-budget batching (96K), test asserts the budget is never exceeded |
+| 2 | ML | high | Planner would use only ~55% of the time budget | **Fixed**: steady-state throughput from the smoke test + fixed overhead |
+| 3 | ML | high | No rollback or crash recovery | **Fixed**: snapshots at 25/50/75%, 3 automatic retries from the last checkpoint, failure flag file |
+| 4 | code | major | A restarted pod would redo all stages and forget the plan | **Fixed**: stage marker files; plan saved to `runs/full/args.txt` and reused; warning if a resume uses a different schedule |
+| 5 | ML | medium | Short sweeps favour the highest LR | **Fixed**: rule takes the geometric mean when the top LR wins, capped at 1e-3 |
+| 6 | ML | medium | Random reads from the network volume could starve the data loader | **Fixed**: data copied to `/dev/shm` |
+| 7 | ML | medium | The ladder recomputes the whole game on CPU each move: slow | **Fixed**: model on the GPU in ladder workers; Stockfish on the CPUs |
+| 8 | code | major | memmap would be pickled into each worker under spawn/forkserver | **Fixed**: DataLoader uses the `fork` context |
+| 9 | code | major | `PGN` unset would stop pod_job.sh under `set -u` | Accepted risk: PGN is always set for the prep job |
+| 10 | code | major | `nproc` can report host cores, giving too many ladder workers | **Fixed**: explicit `WORKERS` (12 on a 16-vCPU pod) |
+| 11 | code | minor | Stockfish hash carried over between games | **Fixed**: per-game `game=` id sends `ucinewgame` |
+| 12 | code | minor | No partial ladder results on a crash | **Fixed**: results rewritten every 20 games |
+| 13 | ML | low | Weight decay on tied embedding | **Fixed** |
+| 14 | ML | low | Eval sample was the first N games in file order | **Fixed**: fixed random sample; added top-1 from ply 10 |
+| 15 | code | minor | The play prefix drops `<bos>` and the Elo tokens after 256 tokens | Accepted: the ladder stops at 250 plies; noted for live games |
+| 16 | code | minor | Duplicate log lines after resume | Accepted: plotting keeps the last value per step |
+| 17 | code | minor | LR is chosen on the same validation set that is reported | Accepted and disclosed; the Elo ladder is the independent measure |
+| 18 | code | minor | Counter race in prepare_data (feeder thread) | Accepted: affects only funnel counts by a few games |
+| 19 | ML | medium | 5–14 epochs over 10M games | Partly addressed: watch train/val gap; more data is the first lever for Stage 2 |
+| 20 | code | — | Readability: magic offsets `pos = ply + 2` | **Fixed**: written as `NUM_PREFIX - 1 + ply`, with a comment |
