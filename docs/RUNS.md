@@ -13,6 +13,7 @@ in the Runpod console under Billing.
 | Network volume `chessgpt-stage1` | `pdamjqxolm` | 60 GB, HIGH_PERFORMANCE | not returned by the API; standard Runpod rate is on the order of $0.01/h for 60 GB (estimate) | US-CA-2 | 09:38 | kept (holds data, checkpoints) |
 | CPU pod `chessgpt-dataprep` | `n9i1kgsx702ge3` | cpu3c, 16 vCPU, 32 GB | $0.48/h | US-CA-2 | 09:38:48 | stopped 10:47:50, terminated 12:16 |
 | GPU pod `chessgpt-h100` | `u0g8b6u0i1780c` | 1× H100 80GB HBM3 (SXM), 16 vCPU | $4.39/h | US-CA-2 | 09:54:37 | terminated 12:16:05 |
+| CPU pod `chessgpt-fileserver` | `2lsbx6lyfxq2mn` | cpu3c, 2 vCPU; serves `/workspace/public` so the owner can download the checkpoint | $0.06/h | US-CA-2 | 15:43:18 | scheduled for termination after the lecture (19:30 UTC) |
 
 ## Runs
 
