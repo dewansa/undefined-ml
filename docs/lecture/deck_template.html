@@ -885,8 +885,13 @@ function renderRecipe() {
 // ---------- slide 15: approach ladder ----------
 function renderSteps() {
   const c = DATA.costs || {};
-  const steps = [["1 · laptop CPU", "unit tests, overfit 4 games, 1M-param dev model on the 2013-01 month", "$0"], ["2 · data on Runpod", "CPU pod: download 6 GB, filter, convert, memmap", c.prep || "~$0.3"], ["3 · LR sweeps", "8×256 and 16×512 models, a few minutes each on one H100", c.sweeps || "~$1.5"], ["4 · smoke test", "full config: throughput, memory, compile, stop and resume, eval hooks", c.smoke || "~$0.5"], ["5 · full run + ladder", "≈2 h on one H100, then Stockfish matches on CPU", c.full || "~$9"]];
-  document.getElementById("ladder-steps").innerHTML = steps.map(([a, b, d]) => `<div style="border-top:3px solid var(--accent);padding-top:1cqw;display:grid;gap:.6cqw;align-content:start"><h3>${a}</h3><p class="small">${b}</p><span class="pill">${d}</span></div>`).join("");
+  const steps = [
+    ["1 · CPU, no GPU", "unit tests; overfit 4 games; 1M-param dev model on the 2013-01 month", "loss falls clearly, legal rate rises, all tests green", "$0"],
+    ["2 · data on Runpod", "CPU pod: download 6 GB of 2026-10, filter, SAN→UCI, memmap", "filter funnel recorded; file sizes verified", c.prep || "~$0.3"],
+    ["3 · smoke test", "full 52M config on the H100: throughput, memory, compile, stop at 150 and resume", "no OOM; resume detected; tokens/s measured", c.smoke || "~$0.5"],
+    ["4 · LR sweeps", "8×256 (5 LRs) and 16×512 (3 LRs) for a few minutes each", "a clear optimum; rule fixed in advance", c.sweeps || "~$1.5"],
+    ["5 · full run + ladder", "≈2 h on one H100, then 700 games vs Stockfish", "healthy curves at every check-in; Elo with a CI", c.full || "~$9"]];
+  document.getElementById("ladder-steps").innerHTML = steps.map(([a, b, g, d]) => `<div style="border-top:3px solid var(--accent);padding-top:1cqw;display:grid;gap:.9cqw;align-content:start"><h3>${a}</h3><p class="small">${b}</p><p class="small"><b style="color:var(--accent)">gate:</b> ${g}</p><span class="pill" style="justify-self:start">${d}</span></div>`).join("");
 }
 
 // ---------- slide 17: dev run ----------
