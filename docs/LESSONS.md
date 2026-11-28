@@ -59,9 +59,18 @@ Kept up to date during the run. Each entry: what happened, why, and what to tell
      next commit).
    - *For students:* `set -o pipefail`, or don't pipe the gate.
 
+9. **The first GPU minute found a bug that no local test did.**
+   - The job script passed `--set data.path="/dev/shm/partial"` through `eval`, which
+     stripped the quotes. The config parser then rejected the bare path, and the smoke
+     test died at start-up while the H100 billed.
+   - Fixed by accepting bare strings, with a unit test. The exact shell invocation was
+     then rehearsed locally before the restart.
+   - *For students:* run the exact launch command on a tiny config locally, not just the
+     Python entry point.
+
 ## Modelling
 
-9. **A 1M-parameter model on a laptop CPU learns a lot in 3 minutes.**
+10. **A 1M-parameter model on a laptop CPU learns a lot in 3 minutes.**
    - In 1,500 steps it went from 0% to 62% legal top moves and 19% agreement with the human
      move.
    - It learns openings first: 99% legal in the first 10 plies versus 32–41% after
