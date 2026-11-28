@@ -174,8 +174,10 @@ Each entry: the decision, the evidence or prior work behind it, and what would c
     {1320, 1500, 1700, 1900}, 0.1 s per move, 1 thread, 16 MB hash, `ucinewgame` before
     every game.
   - 100 games per level, colors alternating, conditioning token 2000.
-  - Opening variety: the model samples its moves at T = 1 while the game is shorter than
-    4 plies, then plays argmax.
+  - Opening variety: a fixed book of distinct 4-ply openings, sampled once from the
+    model at T = 1 with a fixed seed. Each opening is played once with each color, and the
+    same book is used for every level and Elo token (paired comparison). After the book,
+    the model always plays argmax over legal moves.
   - A game still running at 250 plies is a draw.
   - Rating: Elo from the score at each level, plus a maximum-likelihood fit to all games
     with a Fisher-information 95% interval.
@@ -225,6 +227,10 @@ Each entry: the decision, the evidence or prior work behind it, and what would c
 | 32 | slides | low | Flow: demo after lessons; part numbering inconsistent | **Fixed**: reordered (demo after results), parts renumbered 1–10 |
 | 33 | owner request | — | Links to online materials | **Done**: 56 links in `docs/lecture/links.json`, each fetched and checked by a subagent; shown under each slide and on a reading-list slide |
 | 34 | ML (67% check) | none | No rollback threshold hit: val − train (1000-step window) −0.004 in epoch 1, +0.007 in epoch 2, +0.005 at 27K; projected about +0.02 at the end | Let it finish; snapshot 30050 kept as fallback |
-| 35 | ML (67% check) | medium | Elo-token sweep underpowered and unpaired (seed depended on the token) | **Fixed**: seed depends only on the game index (paired openings across tokens and levels); 80 games per token |
+| 35 | ML (67% check) | medium | Elo-token sweep underpowered and unpaired (seed depended on the token) | **Fixed** (after the final code review pointed out that seeding alone only pairs the first move): a fixed book of distinct 4-ply openings sampled once from the model; each opening played twice with colors swapped; the same book at every level and token. 80 games per token |
 | 36 | ML (67% check) | low | The 2600 token falls in the sparse ≥2500 bucket | **Fixed**: tokens 1200/1500/1800/2100/2400 |
 | 37 | ML (67% check) | low | Separate repetition draws from ply-limit draws | **Fixed**: per-level termination counts in the ladder results; unit test added |
+| 38 | code (final) | medium | Same-square or second-piece clicks broke the web board (InvalidMoveError, no response) | **Fixed** and tested in a browser: deselect, reselect, then move |
+| 39 | code (final) | medium | `PGN` unset would stop the prep job; README didn't list pod settings | **Fixed**: default `PGN`, `JOB` required; README "pod settings" block |
+| 40 | code (final) | low | Empty-batch guard, dead condition in the rating fit, comments contradicting code (m0/m1 numbering, 51M, "moves" vs plies, "model thinking" status) | **Fixed** |
+| 41 | code (final) | low | Readability: minified web page in play.py; `eval` quoting in gpu_smoke.sh | Accepted for Stage 1, noted for clean-up |

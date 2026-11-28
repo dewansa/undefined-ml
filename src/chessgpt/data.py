@@ -10,7 +10,7 @@ predict the two Elo markers: they are *given* information (who is playing), not 
 to guess. Padding is not trained on either. Masked targets get the value -100, which
 ``F.cross_entropy(..., ignore_index=-100)`` skips.
 
-Batching ("bucket by length"): games vary from 10 to 250+ moves. If we pad every game to
+Batching ("bucket by length"): games vary from 10 to 250+ plies (half-moves). If we pad every game to
 the longest one, most of the batch is padding. Instead we take a large random pool of
 games, sort it by length, cut it into batches of similar-length games, and shuffle the
 batches. Little padding, still random.
@@ -113,7 +113,8 @@ class BatchPlan(torch.utils.data.Dataset[tuple[Tensor, Tensor]]):
             lens = padded[start : start + cfg.pool_games][sort]  # ascending
             i = 0  # first game of the batch being filled
             for j in range(len(pool)):
-                if (j - i + 1) * lens[j] > cfg.tokens_per_batch:  # game j would not fit
+                # e.g. a budget of 4096 with games padded to 64 gives batches of 64 games
+                if (j - i + 1) * lens[j] > cfg.tokens_per_batch and j > i:  # game j would not fit
                     batches.append(pool[i:j])
                     i = j
             batches.append(pool[i:])  # the pool's last, partly filled batch

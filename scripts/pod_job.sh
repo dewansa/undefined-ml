@@ -5,6 +5,8 @@
 # read later is written under /workspace/public, which is served read-only over HTTP on
 # port 8000 (the Runpod proxy URL https://<pod-id>-8000.proxy.runpod.net/).
 set -uo pipefail
+: "${JOB:?set JOB to prep, gpu_smoke, full or ladder}"
+export PGN=${PGN:-/workspace/raw/lichess_2026-10_prefix.pgn.zst}
 PUB=/workspace/public
 mkdir -p "$PUB" /workspace/raw /workspace/data /workspace/runs
 cd /root/code

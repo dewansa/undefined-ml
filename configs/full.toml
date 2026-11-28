@@ -1,4 +1,4 @@
-# Full-run model: deep and fairly narrow (see docs/DECISIONS.md). 16 layers x 512 = ~51M params.
+# Full-run model: deep and fairly narrow (see docs/DECISIONS.md). 16 layers x 512 = ~52M params.
 [model]
 n_layer = 16
 n_head = 8

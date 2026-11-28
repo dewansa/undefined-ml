@@ -36,7 +36,8 @@ if [ ! -f "$S/$N" ]; then
   export_run $N; touch "$S/$N"
 fi
 
-# 2. LR sweep on the small model.
+# 2. LR sweep on the small model. (A failed sweep still gets its marker; the planner
+#    simply ignores runs without a final validation loss.)
 for LR in 5e-4 1e-3 2e-3 4e-3 8e-3; do
   N=sweep_small_lr$LR; [ -f "$S/$N" ] && continue
   rm -rf "$R/$N"; mkdir -p "$R/$N"

@@ -7,7 +7,7 @@ set -uo pipefail
 URL=${URL:-https://database.lichess.org/standard/lichess_db_standard_rated_2026-10.pgn.zst}
 OUT=${PGN:-/workspace/raw/lichess_2026-10_prefix.pgn.zst}
 BYTES=${BYTES:-6000000000}
-PARTS=${PARTS:-8}
+PARTS=${PARTS:-5}
 # Repair: an earlier buggy run marked an incomplete file as done. Cut it back to the
 # last known-good prefix and download the rest again.
 if [ -f "$OUT.done" ] && [ "$(stat -c %s "$OUT")" -ne "$BYTES" ] && [ -n "${REPAIR_TRUNCATE:-}" ]; then

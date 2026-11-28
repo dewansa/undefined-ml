@@ -80,8 +80,9 @@ def evaluate(model: GPT, eval_set: EvalSet, device: str, batch_size: int = 64) -
         tgt = targets.cpu().numpy()
         for row, legal_sets in enumerate(eval_set.legal[start : start + batch_size]):
             for ply, legal in enumerate(legal_sets):
-                # inputs are <bos> <W> <B> m0 m1 ...: the input at position 2 (<B>) predicts
-                # m0, so the input at position NUM_PREFIX - 1 + ply predicts move number `ply`.
+                # inputs are <bos> <W> <B> m1 m2 ...: the input at position 2 (<B>) predicts the
+                # first move, so position NUM_PREFIX - 1 + ply predicts move number ply + 1
+                # (ply counts from 0 here).
                 pos = NUM_PREFIX - 1 + ply
                 pred = int(top[row, pos])
                 is_legal = pred in legal

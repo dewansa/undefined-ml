@@ -7,7 +7,8 @@ moves and special tokens. To play, we
 2. take the logits for the *next* token,
 3. set every token that is not a legal move in this position to -infinity
    (python-chess tells us the legal moves), and
-4. play the argmax (or sample with a low temperature, for opening variety).
+4. play the argmax (or sample with a temperature; the Elo ladder samples the first few
+   plies of its opening book at temperature 1 for variety).
 
 Run ``uv run chessgpt-play --checkpoint model.pt`` to play in the terminal, or add
 ``--web`` for a clickable board in the browser (CPU is plenty fast).
@@ -139,7 +140,7 @@ function render(s){document.getElementById('board').innerHTML=s.svg;document.get
  document.getElementById('probs').innerHTML=s.top.map(([m,p])=>`<tr><td>${m}</td><td>${(p*100).toFixed(1)}%</td><td><div class="bar" style="width:${p*200}px"></div></td></tr>`).join('');
  document.querySelectorAll('#board svg .square').forEach(el=>{el.onclick=()=>click(el)});}
 async function click(el){const sq=[...el.classList].find(c=>/^[a-h][1-8]$/.test(c));if(!sq)return;
- if(!sel){sel=sq;render(await call('/select',{square:sq}));}else{const m=sel+sq;sel=null;render(await call('/move',{uci:m}));}}
+ if(!sel||sq===sel){sel=(sq===sel)?null:sq;render(await call('/select',{square:sel}));}else{const m=sel+sq;const r=await call('/move',{uci:m});sel=r.selected||null;render(r);}}
 async function newGame(){sel=null;render(await call('/new',{color:document.getElementById('color').value,elo:+eloSel.value}));}
 async function undo(){sel=null;render(await call('/undo'));}
 newGame();
@@ -164,17 +165,14 @@ class WebGame:
         svg = chess.svg.board(
             self.board, flipped=self.human == chess.BLACK, lastmove=last, fill=fill, size=560
         )
-        status = (
-            "game over: " + self.board.result()
-            if self.board.is_game_over()
-            else ("your move" if self.board.turn == self.human else "model thinking")
-        )
+        status = "game over: " + self.board.result() if self.board.is_game_over() else "your move"
         top = [] if self.board.is_game_over() else self.player.top_moves(self.board, 8)
         return {
             "svg": svg,
             "status": status,
             "top": top,
             "uci": [m.uci() for m in self.board.move_stack],
+            "selected": selected,
         }
 
     def model_reply(self) -> None:
@@ -189,12 +187,19 @@ class WebGame:
             self.player.white_elo = self.player.black_elo = elo
             self.model_reply()
         elif path == "/select":
-            return self.state(str(body["square"]))
+            square = body.get("square")
+            return self.state(str(square) if square else None)
         elif path == "/move":
             uci = str(body["uci"])
-            move = chess.Move.from_uci(uci)
-            if move not in self.board.legal_moves:  # auto-queen promotions
-                move = chess.Move.from_uci(uci + "q")
+            try:
+                move = chess.Move.from_uci(uci)
+                if move not in self.board.legal_moves:  # auto-queen promotions
+                    move = chess.Move.from_uci(uci + "q")
+            except ValueError:  # e.g. "e2e2"
+                return self.state()
+            target = self.board.piece_at(chess.parse_square(uci[2:4]))
+            if move not in self.board.legal_moves and target and target.color == self.human:
+                return self.state(uci[2:4])  # clicked another own piece: select it instead
             if move in self.board.legal_moves and self.board.turn == self.human:
                 self.board.push(move)
                 self.model_reply()
