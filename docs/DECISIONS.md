@@ -92,8 +92,9 @@ Each entry: the decision, the evidence or prior work behind it, and what would c
     found** that the last batch of each sorted pool would then be 1536 × 256 tokens, about
     100–190 GB of activations: a certain out-of-memory crash on an 80 GB H100, once every
     50 steps. The fixed token budget keeps memory and work per step constant.
-- Measured padding on the dev month: about 15% with bucketing, versus about 60% for random
-  batches. Most of the remaining padding comes from rounding lengths up to a multiple of 16,
+- Measured padding: about 15% with bucketing on the dev month; 24% on the 2026-10 data in the
+  GPU smoke test, where the 96K budget makes batches of short games very wide. Random
+  batches waste about 60% (deck simulation on real game lengths). Most of the remaining padding comes from rounding lengths up to a multiple of 16,
   which keeps the number of distinct shapes small for `torch.compile`.
 - Right padding plus causal attention means no attention mask is needed: real tokens never
   attend to later padding, and padded targets are ignored.
@@ -122,7 +123,8 @@ Each entry: the decision, the evidence or prior work behind it, and what would c
   both closest papers used (RW).
 - **No weight decay on the tied embedding or the norm gains.** The ML reviewer pointed out
   that decaying the embedding shrinks rare moves such as promotions.
-- **Batch about 96K tokens per step, including padding** (82–85K real tokens).
+- **Batch 96K tokens per step including padding; measured 77.8K real tokens per step**
+  in the smoke test (23.35M tokens in 300 steps).
   - Prior work used 100–125K tokens per step. We chose slightly less to leave memory
     headroom without activation checkpointing.
 - **LR schedule**: linear warmup (min(1000, 5% of steps)), cosine decay to 10%.

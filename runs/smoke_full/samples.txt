@@ -1,0 +1,12 @@
+step 0
+  [0 plies; illegal move f7f8 at ply 0]
+  [0 plies; illegal move e4f6 at ply 0]
+
+step 150
+g1f3 d7d5 c2c4 d5d4 d2d3 g8f6 b1c3 f6d5  [8 plies; illegal move c3d2 at ply 8]
+e2e4 e7e5 b1c3 d7d6 g1f3 g8f6 d2d3 f8e7 f1e2 e8g8 e1g1 a7a6  [12 plies; illegal move f2f4 at ply 12]
+
+step 300
+d2d4 d7d5 c2c4 d5c4 e2e4 e7e6 b1c3 g8f6 f1c4 f8b4 f2f3 b4c3 b2c3  [13 plies; illegal move f3g5 at ply 13]
+e2e4 c7c5 b1c3 d7d6 g1f3 b8c6 f1b5 e7e6 e1g1  [9 plies; illegal move c5d4 at ply 9]
+
