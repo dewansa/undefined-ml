@@ -197,11 +197,16 @@ Give reviewers the exported scalars and charts. Ask whether training looks healt
    - getting artifacts back into the repo
 
    Extrapolate the full run's time and cost from what you measured.
-4. **Go/no-go:** show me the evidence, the full-run plan (config, data size, expected time and cost) and the reviewers' verdict. **Wait for my explicit go-ahead.**
+4. **Go/no-go:** show me the evidence, the full-run plan (config, data size, expected time and cost), spend so far against the $30 budget, and the reviewers' verdict. **Wait for my explicit go-ahead.**
 5. **Full run**, then the Elo ladder.
 
 ## Runpod
 
+- **Hard budget: $30 total Runpod spend for all of Stage 1.** That covers data preprocessing, sweeps, smoke tests, the full run, evaluation and storage.
+  - Plan the whole stage to fit, with a safety margin.
+  - Choose GPU types and run lengths with the budget in mind.
+  - Track actual spend from Runpod's billing data, not only your own estimates.
+  - Never start anything that could push total spend past $30. If the goal looks unreachable within the budget, stop and tell me, with options.
 - My Runpod account is connected through the Runpod MCP tools. Load the Runpod skills or guides (start with `runpod-mcp`) before the first Runpod call and follow them.
 - Check the balance before creating anything billable. State the hourly price before creating any pod.
 - Use on-demand GPUs for the full run, not interruptible ones.
