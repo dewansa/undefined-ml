@@ -54,10 +54,16 @@ uv run tensorboard --logdir runs/dev/tb
 
 ```bash
 uv sync --extra cpu
-# download the trained weights (≈100 MB, fp16) from the GitHub release "stage1-model"
+# put the trained weights (chessgpt_full_fp16.pt, 107 MB, fp16) in the repo folder, see below
 uv run chessgpt-play --checkpoint chessgpt_full_fp16.pt --web      # browser board at localhost:8765
 uv run chessgpt-play --checkpoint chessgpt_full_fp16.pt --color black   # terminal
 ```
+
+Where to get `chessgpt_full_fp16.pt`: it is not in git (checkpoints never are). The training
+session delivered it as a file, and it is on the Runpod network volume at
+`/workspace/public/chessgpt_full_fp16.pt` (sha256 `5100dc5332510cbdf75b0295c41ffecff57c0735edcec4b772a18f9be55d4945`).
+To publish it for students, attach it to a GitHub release, e.g.
+`gh release create stage1-model chessgpt_full_fp16.pt --title "Stage 1 model"`.
 
 The web board shows the model's top candidate moves and their probabilities after each
 move. `--elo 1500` changes the rating token the model is conditioned on.

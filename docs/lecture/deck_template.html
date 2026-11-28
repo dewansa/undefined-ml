@@ -639,7 +639,7 @@ uv run chessgpt-play --checkpoint chessgpt.pt --web
   <h2>Toward Stage 2</h2>
   <div class="cols">
     <ul id="next-steps">
-      <li><b>More data and longer training.</b> We used a fraction of one month. Loss was still falling.</li>
+      <li><b>More data, not more epochs.</b> We read the same 10M games 4.5 times; by the end validation loss had flattened and the train/validation gap opened. Lichess has ~90M games a month.</li>
       <li><b>Probing:</b> train simple classifiers on the hidden vectors to read out the board, the test of whether it really tracks it (Karvonen 2024; Othello-GPT).</li>
       <li><b>Engine targets:</b> train on Stockfish's best move or win probability instead of the human move (searchless chess, Ruoss et al. 2024).</li>
       <li><b>Search at play time:</b> look a few moves ahead with the model as the policy.</li>
@@ -670,7 +670,7 @@ function el(tag, attrs = {}, parent) { const e = document.createElementNS(NS, ta
 function h(tag, attrs = {}, html = "") { const e = document.createElement(tag); for (const k in attrs) e.setAttribute(k, attrs[k]); e.innerHTML = html; return e; }
 const fmt = (x, d = 2) => (x == null || Number.isNaN(x)) ? "–" : Number(x).toFixed(d);
 const pct = (x, d = 1) => x == null ? "–" : (100 * x).toFixed(d) + "%";
-const kfmt = (x) => x >= 1e6 ? (x / 1e6).toFixed(x >= 1e7 ? 0 : 1) + "M" : x >= 1e3 ? (x / 1e3).toFixed(x >= 1e4 ? 0 : 1) + "K" : String(Math.round(x));
+const kfmt = (x) => x >= 1e9 ? (x / 1e9).toFixed(2) + "B" : x >= 1e6 ? (x / 1e6).toFixed(x >= 1e7 ? 0 : 1) + "M" : x >= 1e3 ? (x / 1e3).toFixed(x >= 1e4 ? 0 : 1) + "K" : String(Math.round(x));
 function niceTicks(lo, hi, n = 5) { const span = hi - lo || 1; const step0 = span / n; const mag = 10 ** Math.floor(Math.log10(step0)); const step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => s >= step0); const t = []; for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) t.push(+v.toFixed(10)); return t; }
 function pending(container, msg) { container.innerHTML = ""; container.appendChild(h("div", { class: "pending" }, msg)); }
 
@@ -1006,7 +1006,8 @@ function renderStatus() { const st = DATA.full_status || (DATA.smoke || {}).stat
 // ---------- slide 21/22: full run ----------
 function renderFull() {
   const f = DATA.full || {}, st = DATA.full_status;
-  lineChart(document.getElementById("full-loss"), { series: [{ name: "train", points: f["train/loss"] || [], color: css("--muted"), width: 1.2 }, { name: "validation", points: f["val/loss"] || [], color: css("--accent"), markers: true }], xLabel: "step", yLabel: "cross-entropy (nats)" });
+  const late = (a) => (a || []).filter(p => p[0] >= 1000);  // skip the first steps so the shape is visible
+  lineChart(document.getElementById("full-loss"), { series: [{ name: "train", points: late(f["train/loss"]), color: css("--muted"), width: 1.2 }, { name: "validation", points: late(f["val/loss"]), color: css("--accent"), markers: true }], xLabel: "step (from 1,000; it starts at 7.7 = guessing)", yLabel: "cross-entropy (nats)" });
   lineChart(document.getElementById("full-acc"), { series: [{ name: "legal rate (no mask)", points: f["val/legal_rate"] || [], color: css("--accent"), markers: true }, { name: "top-1 = human move", points: f["val/top1"] || [], color: css("--blue"), markers: true }], xLabel: "step", yLabel: "", yMin: 0, yMax: 1, yFmt: (v) => pct(v, 0) });
   if (st) { document.getElementById("full-title").textContent = `The full run: 52M parameters, ${kfmt(st.tokens_seen)} moves read`; const v = f["val/loss"] || [], t = f["val/top1"] || [], l = f["val/legal_rate"] || []; if (v.length) document.getElementById("full-caption").textContent = `Step ${st.step.toLocaleString()} of ${st.max_steps.toLocaleString()}. ${st.step >= st.max_steps ? "Final" : "Latest"} validation loss ${fmt(v[v.length - 1][1], 3)}, top-1 ${pct(t[t.length - 1][1])}, legal rate ${pct(l[l.length - 1][1])}. Maia (2020) reports ~51–53% top-1 for human-move prediction.`; }
   const snaps = DATA.full_legal_by_ply || []; const slider = document.getElementById("ply-step"); slider.max = Math.max(0, snaps.length - 1); if (+slider.value === 0 && snaps.length) slider.value = snaps.length - 1; renderPly();
@@ -1028,15 +1029,19 @@ function renderLadder() {
   const rows = L.per_level; const fitKey = Object.keys(L.mle_fit_by_cond_elo)[0]; const fit = L.mle_fit_by_cond_elo[fitKey];
   lineChart(c, { series: [{ name: "Elo implied by score", points: rows.map(r => [r.stockfish_elo, r.elo_estimate]), color: css("--accent"), markers: true }, { name: "opponent = equal strength", points: [[rows[0].stockfish_elo, rows[0].stockfish_elo], [rows[rows.length - 1].stockfish_elo, rows[rows.length - 1].stockfish_elo]], color: css("--muted"), dash: "4 3" }], xLabel: "Stockfish UCI_Elo", yLabel: "estimated Elo of ChessGPT", xFmt: (v) => String(Math.round(v)), yFmt: (v) => String(Math.round(v)), extra: (svg, X, Y) => { if (fit) { el("rect", { x: X(rows[0].stockfish_elo), width: X(rows[rows.length - 1].stockfish_elo) - X(rows[0].stockfish_elo), y: Y(fit.ci95[1]), height: Math.max(1, Y(fit.ci95[0]) - Y(fit.ci95[1])), fill: css("--accent-soft") }, svg); } for (const r of rows) el("line", { x1: X(r.stockfish_elo), x2: X(r.stockfish_elo), y1: Y(r.elo_ci95[0]), y2: Y(r.elo_ci95[1]), stroke: css("--accent"), "stroke-width": 2 }, svg); }, yMin: Math.min(...rows.map(r => r.elo_ci95[0])) - 50, yMax: Math.max(...rows.map(r => r.elo_ci95[1])) + 50 });
   document.getElementById("ladder-table").innerHTML = `<tr><th>vs UCI_Elo</th><th style="text-align:right">W-D-L</th><th style="text-align:right">score</th></tr>` + rows.map(r => `<tr><td>${r.stockfish_elo}</td><td class="num">${r.wins}-${r.draws}-${r.losses}</td><td class="num">${pct(r.score, 0)}</td></tr>`).join("") + (fit ? `<tr><th>MLE rating</th><th colspan="2" style="text-align:right" class="mono">${Math.round(fit.elo)} [${Math.round(fit.ci95[0])}, ${Math.round(fit.ci95[1])}]</th></tr>` : "");
-  const m = L.method; document.getElementById("ladder-method").textContent = `Stockfish ${DATA.stockfish_version || "17.1"}, UCI_LimitStrength, ${m.movetime}s per move, 1 thread. Model conditioned on Elo token ${m.cond_elo}; first ${m.opening_plies} plies sampled at T=1 for variety, then argmax. Colors alternate; draw at ${m.max_plies} plies. UCI_Elo is not a Lichess or FIDE rating.`;
-  if (fit) document.getElementById("elo-h2").textContent = `Elo ladder: about ${Math.round(fit.elo)} (95% CI ${Math.round(fit.ci95[0])}–${Math.round(fit.ci95[1])}) on Stockfish's scale`;
+  const m = L.method; document.getElementById("ladder-method").textContent = `Stockfish 17.1 with strength limiting, 0.1 s per move. Model: Elo token ${m.cond_elo}, always its most likely legal move; ${(m.opening_book || []).length} openings, each played with both colors. Stockfish's UCI_Elo is not a Lichess or FIDE rating.`;
+  const r1500 = rows.find(r => r.stockfish_elo === 1500);
+  if (r1500) document.getElementById("elo-h2").textContent = `Stage 1 goal met: ${pct(r1500.score, 0)} against Stockfish 1500 over ${r1500.games} games`;
+  if (fit) document.getElementById("ladder-method").textContent += ` One rating fitted to all ${fit.games} games: ${Math.round(fit.elo)} (${Math.round(fit.ci95[0])}–${Math.round(fit.ci95[1])}). The implied rating rises with the opponent's level, so one number fits imperfectly; the direct test against 1500 is the headline.`;
 }
 function renderCond() {
   const L = DATA.ladder_cond, c = document.getElementById("cond-chart");
   if (!L) { pending(c, "Runs after the main ladder"); return; }
   const rows = L.per_level.slice().sort((a, b) => a.cond_elo - b.cond_elo);
   lineChart(c, { series: [{ name: "score vs Stockfish " + rows[0].stockfish_elo, points: rows.map(r => [r.cond_elo, r.score]), color: css("--accent"), markers: true }], xLabel: "Elo token given to the model", yLabel: "score", yMin: 0, yMax: 1, yFmt: (v) => pct(v, 0), xFmt: (v) => String(Math.round(v)), extra: (svg, X, Y) => { for (const r of rows) { const n = r.games, se = Math.sqrt(r.score * (1 - r.score) / n) * 1.96; el("line", { x1: X(r.cond_elo), x2: X(r.cond_elo), y1: Y(Math.max(0, r.score - se)), y2: Y(Math.min(1, r.score + se)), stroke: css("--accent"), "stroke-width": 2 }, svg); } el("line", { x1: X(rows[0].cond_elo), x2: X(rows[rows.length - 1].cond_elo), y1: Y(.5), y2: Y(.5), stroke: css("--muted"), "stroke-dasharray": "4 3" }, svg); } });
-  document.getElementById("cond-caption").textContent = `${rows[0].games} games per point against Stockfish UCI_Elo=${rows[0].stockfish_elo}; bars are 95% intervals.`;
+  document.getElementById("cond-caption").textContent = `${rows[0].games} games per point against Stockfish UCI_Elo=${rows[0].stockfish_elo}, the same ${rows[0].games / 2} openings for every token; bars are 95% intervals.`;
+  const lo = rows[0], hi = rows[rows.length - 1];
+  document.getElementById("cond-notes").innerHTML = `<p class="small">Same weights, same opponent, same openings. Only the two rating tokens at the start of the game change.</p><p class="small">From token ${lo.cond_elo} to ${hi.cond_elo} the score rises from ${pct(lo.score, 0)} to ${pct(hi.score, 0)}: asking for a stronger player helps a little. But each point is only accurate to about ±11 percentage points, so the trend is suggestive, not proven. More games would settle it.</p><p class="small muted">Why might it help? With a low rating token the model imitates the mistakes lower-rated players make; with a high one it imitates stronger players.</p>`;
 }
 
 // ---------- slide 25: costs ----------

@@ -92,4 +92,34 @@ Kept up to date during the run. Each entry: what happened, why, and what to tell
     - The legal-move mask makes this harmless at play time, but it is a nice example of a
       language model learning the *distribution of the data*, not the rules of chess.
 
-(More entries will be added from the full run and the ladder.)
+13. **The model learned real opening theory and a "where did this piece come from?" head.**
+    - Argmax self-play from the start position follows the Sveshnikov Sicilian main line for
+      about ten moves.
+    - One attention head (layer 10, head 8) puts on average 50% of its attention on the move
+      that last landed on the square the next move starts from (measured on one demo game).
+      Nobody programmed either.
+
+14. **One Elo number hides structure.**
+    - The rating implied by the score rises with the opponent's level: about 1530 against
+      UCI_Elo 1320/1500, about 1760 against 1900.
+    - Stockfish's strength limiting injects random mistakes; at 0.1 s per move these do not
+      map onto the Elo curve exactly.
+    - *For students:* report the direct test (55% vs 1500 over 100 games) and the per-level
+      scores, not only a fitted number.
+
+15. **Small effects need many games.**
+    - The Elo token moved the score from 49% (token 1200) to 63% (token 2400), but with 80
+      games each point is only good to about ±11 percentage points.
+    - Pairing the openings across settings helps; more games would settle it.
+
+16. **Finishing early beats finishing late on a deadline.**
+    - Throughput beat the plan, so training ended 34 minutes early. That bought time for
+      a failed ladder start: Stockfish setup failed once with no log, so the script now
+      logs it, retries and has a fallback.
+
+17. **Repeating data catches up with you, late.**
+    - The train/val gap stayed near zero through three passes over the 10M games. In the
+      last 1K steps (pass 4–5) it reached +0.033, and validation loss nearly plateaued.
+    - The rollback threshold (+0.03 twice) was only just reached at the very end. The final
+      weights are still the best validation loss, so no rollback was needed.
+    - *For students:* with "unlimited" data, use more of it rather than more epochs.

@@ -234,3 +234,4 @@ Each entry: the decision, the evidence or prior work behind it, and what would c
 | 39 | code (final) | medium | `PGN` unset would stop the prep job; README didn't list pod settings | **Fixed**: default `PGN`, `JOB` required; README "pod settings" block |
 | 40 | code (final) | low | Empty-batch guard, dead condition in the rating fit, comments contradicting code (m0/m1 numbering, 51M, "moves" vs plies, "model thinking" status) | **Fixed** |
 | 41 | code (final) | low | Readability: minified web page in play.py; `eval` quoting in gpu_smoke.sh | Accepted for Stage 1, noted for clean-up |
+| 42 | self-check (end of run) | low | Val − train reached +0.033 in the final 1K steps; val loss nearly plateaued | Final weights still have the lowest val loss (1.4991), so they are used. Recorded as the main reason to add data in Stage 2 |
