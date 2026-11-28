@@ -215,3 +215,12 @@ Each entry: the decision, the evidence or prior work behind it, and what would c
 | 22 | ML (30% check) | low | Top-1 gains flattening (+0.6, +0.3, +0.1 pp per 1K steps) while LR is still 85% of peak | Expected; the cosine decay should add 1–2 pp. No action |
 | 23 | ML (30% check) | none | No overfitting: val − train ≈ 0 (e.g. 11K: 1.646 vs 1.654); nothing at the epoch boundary (~8.7K) | Let it finish. Roll-back thresholds adopted: val − train > +0.03 twice, or val rising twice while LR > 3e-4 |
 | 24 | ML (30% check) | risk | Model emits `<eos>` mid-game ("resigns") | Already handled: play and ladder mask the output to legal moves only, which excludes `<eos>` |
+| 25 | slides (beginner audience) | high | Attention never explained, but used throughout; jargon before definitions | **Fixed**: new slides "Words we'll use", "Attention, intuitively" (real attention weights from the checkpoint), "One block = look around, then think"; causal-mask slide moved right after attention |
+| 26 | slides | high | Self-play slide showed ✗ on every game, even when the model ended the game itself | **Fixed**: ✗ only for illegal moves; endings explained in plain words |
+| 27 | slides | high | Stated LR rule did not match the pick (8.5e-4 is not a swept value) | **Fixed**: caption states the geometric-mean back-off rule |
+| 28 | slides | medium | Batch numbers inconsistent (1,536 games / 110K / 96K / 78K) and 51M vs 52M params | **Fixed**: 96K token slots ≈ 78K real moves; 52M everywhere |
+| 29 | slides | medium | Recipe, RoPE, SwiGLU, modern-block slides too dense / math-heavy | **Fixed**: plain-language rewrites, formulas demoted to small print; modern block is now a short reference table |
+| 30 | slides | medium | No Elo explanation before the ladder | **Fixed**: interactive "Elo in one slide" (gap → expected score, games → uncertainty) |
+| 31 | slides | low | Closing claim "learned the board" overclaims without probing | **Fixed**: "strongly suggests it tracks the board"; probing listed as the test |
+| 32 | slides | low | Flow: demo after lessons; part numbering inconsistent | **Fixed**: reordered (demo after results), parts renumbered 1–10 |
+| 33 | owner request | — | Links to online materials | **Done**: 56 links in `docs/lecture/links.json`, each fetched and checked by a subagent; shown under each slide and on a reading-list slide |

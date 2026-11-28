@@ -1,0 +1,96 @@
+{
+  "lm_basics": [
+    {"title": "Large Language Models explained briefly (3Blue1Brown)", "url": "https://www.youtube.com/watch?v=LPZh9BOjkQs", "kind": "video", "why": "8-minute visual intro to next-word prediction"},
+    {"title": "The spelled-out intro to language modeling: building makemore (Karpathy)", "url": "https://www.youtube.com/watch?v=PaCmpygFfXo", "kind": "video", "why": "Builds a tiny LM; softmax and cross-entropy loss coded live"},
+    {"title": "The Illustrated GPT-2 (Jay Alammar)", "url": "https://jalammar.github.io/illustrated-gpt2/", "kind": "article", "why": "Pictures of how GPT predicts one token at a time"}
+  ],
+  "tokenization": [
+    {"title": "Let's build the GPT Tokenizer (Karpathy)", "url": "https://www.youtube.com/watch?v=zduSFxRajkE", "kind": "video", "why": "Builds byte-pair encoding step by step, explains its quirks"},
+    {"title": "Byte-Pair Encoding tokenization (Hugging Face LLM Course)", "url": "https://huggingface.co/learn/llm-course/chapter6/5", "kind": "article", "why": "Short worked BPE example with runnable code"},
+    {"title": "BPE Tokenizer From Scratch (Sebastian Raschka)", "url": "https://sebastianraschka.com/blog/2025/bpe-from-scratch.html", "kind": "article", "why": "Readable from-scratch BPE implementation in Python"}
+  ],
+  "chess_lm": [
+    {"title": "Chess-GPT's Internal World Model (Adam Karvonen)", "url": "https://adamkarvonen.github.io/machine_learning/2024/01/03/chess-world-models.html", "kind": "article", "why": "Small GPT trained on chess move strings; closest to this lecture"},
+    {"title": "Transcendence: Generative Models Can Outperform The Experts That Train Them (Zhang et al. 2024)", "url": "https://transcendence.eddie.win/", "kind": "paper", "why": "Chess transformers beating the players they learned from"},
+    {"title": "Chess as a Testbed for Language Model State Tracking (Toshniwal et al. 2022)", "url": "https://arxiv.org/abs/2102.13249", "kind": "paper", "why": "Original paper training LMs on UCI move sequences"}
+  ],
+  "uci_lichess": [
+    {"title": "lichess.org open database", "url": "https://database.lichess.org/", "kind": "docs", "why": "Free monthly dumps of every rated Lichess game"},
+    {"title": "UCI Protocol specification (backscattering.de)", "url": "https://backscattering.de/chess/uci/", "kind": "docs", "why": "Defines the e2e4 / e7e8q move format precisely"},
+    {"title": "Universal Chess Interface (Wikipedia)", "url": "https://en.wikipedia.org/wiki/Universal_Chess_Interface", "kind": "article", "why": "Plain-language overview of UCI and how engines use it"}
+  ],
+  "data_pipeline": [
+    {"title": "nanoGPT data prep: openwebtext/prepare.py (Karpathy)", "url": "https://github.com/karpathy/nanoGPT/blob/master/data/openwebtext/prepare.py", "kind": "code", "why": "Tokenize once, write uint16 .bin file via np.memmap"},
+    {"title": "numpy.memmap (NumPy docs)", "url": "https://numpy.org/doc/stable/reference/generated/numpy.memmap.html", "kind": "docs", "why": "Read huge arrays from disk without loading into RAM"},
+    {"title": "Datasets & DataLoaders (PyTorch tutorial)", "url": "https://docs.pytorch.org/tutorials/beginner/basics/data_tutorial.html", "kind": "docs", "why": "Standard PyTorch way to batch and feed training data"}
+  ],
+  "attention": [
+    {"title": "Attention in transformers, step-by-step (3Blue1Brown)", "url": "https://www.youtube.com/watch?v=eMlx5fFNoYc", "kind": "video", "why": "Best visual intuition for queries, keys, values, masking"},
+    {"title": "The Illustrated Transformer (Jay Alammar)", "url": "https://jalammar.github.io/illustrated-transformer/", "kind": "article", "why": "Classic diagram-by-diagram walkthrough of self-attention"},
+    {"title": "Transformer Explainer (Georgia Tech Polo Club)", "url": "https://poloclub.github.io/transformer-explainer/", "kind": "article", "why": "Interactive in-browser GPT-2; watch attention and masking live"}
+  ],
+  "transformer_block": [
+    {"title": "Transformers, the tech behind LLMs (3Blue1Brown)", "url": "https://www.youtube.com/watch?v=wjZofJX0v4M", "kind": "video", "why": "Visual tour of embeddings, blocks, and output softmax"},
+    {"title": "The Illustrated GPT-2 (Jay Alammar)", "url": "https://jalammar.github.io/illustrated-gpt2/", "kind": "article", "why": "Decoder-only GPT block drawn piece by piece"},
+    {"title": "A Mathematical Framework for Transformer Circuits (Anthropic)", "url": "https://transformer-circuits.pub/2021/framework/index.html", "kind": "article", "why": "Origin of the residual stream mental model; read intro"}
+  ],
+  "modern_block": [
+    {"title": "The Big LLM Architecture Comparison (Sebastian Raschka)", "url": "https://magazine.sebastianraschka.com/p/the-big-llm-architecture-comparison", "kind": "article", "why": "Diagrams comparing GPT-2 with LLaMA-style modern models"},
+    {"title": "Converting GPT to Llama (Raschka, LLMs-from-scratch)", "url": "https://github.com/rasbt/LLMs-from-scratch/tree/main/ch05/07_gpt_to_llama", "kind": "code", "why": "Notebook swaps LayerNorm, GELU, positions for RMSNorm, SwiGLU, RoPE"},
+    {"title": "LLaMA: Open and Efficient Foundation Language Models (Touvron et al. 2023)", "url": "https://arxiv.org/abs/2302.13971", "kind": "paper", "why": "Section 2.2 lists the three architecture changes"}
+  ],
+  "rmsnorm": [
+    {"title": "Batch and Layer Normalization (Pinecone)", "url": "https://www.pinecone.io/learn/batch-layer-normalization/", "kind": "article", "why": "Intuitive comparison of BatchNorm (known) and LayerNorm"},
+    {"title": "torch.nn.RMSNorm (PyTorch docs)", "url": "https://docs.pytorch.org/docs/stable/generated/torch.nn.RMSNorm.html", "kind": "docs", "why": "One-line formula plus the built-in module you can use"},
+    {"title": "Root Mean Square Layer Normalization (Zhang & Sennrich 2019)", "url": "https://arxiv.org/abs/1910.07467", "kind": "paper", "why": "Original RMSNorm paper: LayerNorm without mean subtraction"}
+  ],
+  "swiglu": [
+    {"title": "The Big LLM Architecture Comparison (Sebastian Raschka)", "url": "https://magazine.sebastianraschka.com/p/the-big-llm-architecture-comparison", "kind": "article", "why": "Shows the gated SwiGLU feed-forward vs GPT-2 MLP"},
+    {"title": "GLU Variants Improve Transformer (Shazeer 2020)", "url": "https://arxiv.org/abs/2002.05202", "kind": "paper", "why": "Short two-page paper introducing SwiGLU"}
+  ],
+  "rope": [
+    {"title": "Rotary Embeddings: A Relative Revolution (EleutherAI)", "url": "https://blog.eleuther.ai/rotary-embeddings/", "kind": "article", "why": "Clear explanation of rotating queries and keys by position"},
+    {"title": "You could have designed state of the art positional encoding (Hugging Face)", "url": "https://huggingface.co/blog/designing-positional-encoding", "kind": "article", "why": "Builds up to RoPE step by step from simple ideas"},
+    {"title": "RoFormer: Enhanced Transformer with Rotary Position Embedding (Su et al.)", "url": "https://arxiv.org/abs/2104.09864", "kind": "paper", "why": "Original RoPE paper"}
+  ],
+  "training_loop": [
+    {"title": "Let's reproduce GPT-2 (124M) (Karpathy)", "url": "https://www.youtube.com/watch?v=l8pRSuU81PU", "kind": "video", "why": "AdamW, warmup+cosine LR, bf16 autocast in a real loop"},
+    {"title": "Optimizing Model Parameters (PyTorch tutorial)", "url": "https://docs.pytorch.org/tutorials/beginner/basics/optimization_tutorial.html", "kind": "docs", "why": "The basic PyTorch training loop, explained line by line"},
+    {"title": "Automatic Mixed Precision recipe (PyTorch)", "url": "https://docs.pytorch.org/tutorials/recipes/recipes/amp_recipe.html", "kind": "docs", "why": "How autocast and lower precision speed up training"}
+  ],
+  "lr_sweeps": [
+    {"title": "A Recipe for Training Neural Networks (Karpathy)", "url": "https://karpathy.github.io/2019/04/25/recipe/", "kind": "article", "why": "Practical advice on tuning, starting small, sweeping LR"},
+    {"title": "Deep Learning Tuning Playbook (Google Research)", "url": "https://github.com/google-research/tuning_playbook", "kind": "docs", "why": "Systematic, step-by-step guide to hyperparameter search"},
+    {"title": "Small-scale proxies for large-scale Transformer training instabilities (Wortsman et al. 2023)", "url": "https://arxiv.org/abs/2309.14322", "kind": "paper", "why": "Learning-rate sensitivity sweeps on small models predict big ones"}
+  ],
+  "scaling": [
+    {"title": "chinchilla's wild implications (nostalgebraist, LessWrong)", "url": "https://www.lesswrong.com/posts/6Fpvch8RR29qLEWNH/chinchilla-s-wild-implications", "kind": "article", "why": "Plain-English take on data vs parameters tradeoff"},
+    {"title": "Training Compute-Optimal Large Language Models (Hoffmann et al. 2022, Chinchilla)", "url": "https://arxiv.org/abs/2203.15556", "kind": "paper", "why": "Source of the ~20 tokens per parameter rule"},
+    {"title": "Scaling Laws for Neural Language Models (Kaplan et al. 2020)", "url": "https://arxiv.org/abs/2001.08361", "kind": "paper", "why": "Original power-law plots of loss vs size and data"}
+  ],
+  "testing_ml": [
+    {"title": "A Recipe for Training Neural Networks (Karpathy)", "url": "https://karpathy.github.io/2019/04/25/recipe/", "kind": "article", "why": "Overfit one batch, check loss at init, visualize data"},
+    {"title": "Lecture 7: Troubleshooting Deep Neural Networks (Full Stack Deep Learning)", "url": "https://fullstackdeeplearning.com/spring2021/lecture-7/", "kind": "video", "why": "Structured debugging workflow for training runs that fail"},
+    {"title": "Effective testing for machine learning systems (Jeremy Jordan)", "url": "https://www.jeremyjordan.me/testing-ml/", "kind": "article", "why": "What unit tests for model code should check"}
+  ],
+  "monitoring": [
+    {"title": "How to use TensorBoard with PyTorch (PyTorch tutorial)", "url": "https://docs.pytorch.org/tutorials/recipes/recipes/tensorboard_with_pytorch.html", "kind": "docs", "why": "Log loss curves from PyTorch in a few lines"},
+    {"title": "torch.utils.tensorboard (PyTorch docs)", "url": "https://docs.pytorch.org/docs/stable/tensorboard.html", "kind": "docs", "why": "Reference for SummaryWriter scalars, histograms, text"},
+    {"title": "Get started with TensorBoard (TensorFlow)", "url": "https://www.tensorflow.org/tensorboard/get_started", "kind": "docs", "why": "Tour of the TensorBoard dashboard UI"}
+  ],
+  "world_models": [
+    {"title": "Large Language Model: world models or surface statistics? (Kenneth Li, The Gradient)", "url": "https://thegradient.pub/othello/", "kind": "article", "why": "Accessible story of Othello-GPT learning the board"},
+    {"title": "Actually, Othello-GPT Has A Linear Emergent World Representation (Neel Nanda)", "url": "https://www.neelnanda.io/mechanistic-interpretability/othello", "kind": "article", "why": "Simple linear probes recover the board state"},
+    {"title": "Emergent World Representations (Li et al. 2022)", "url": "https://arxiv.org/abs/2210.13382", "kind": "paper", "why": "Original Othello-GPT probing paper"}
+  ],
+  "elo": [
+    {"title": "The Elo Rating System for Chess and Beyond (singingbanana)", "url": "https://www.youtube.com/watch?v=AsYfbmp0To0", "kind": "video", "why": "Friendly math-light video on how Elo works"},
+    {"title": "Elo rating system (Wikipedia)", "url": "https://en.wikipedia.org/wiki/Elo_rating_system", "kind": "article", "why": "Expected-score formula and rating update rule"},
+    {"title": "UCI Protocol and Stockfish Commands (Stockfish docs)", "url": "https://official-stockfish.github.io/docs/stockfish-wiki/UCI-Protocol-and-Stockfish-Commands.html", "kind": "docs", "why": "UCI_LimitStrength and UCI_Elo options for weaker opponents"}
+  ],
+  "build_gpt": [
+    {"title": "Let's build GPT: from scratch, in code, spelled out (Karpathy)", "url": "https://www.youtube.com/watch?v=kCc8FmEb1nY", "kind": "video", "why": "The canonical two-hour build of a small GPT"},
+    {"title": "nanoGPT (Karpathy)", "url": "https://github.com/karpathy/nanoGPT", "kind": "code", "why": "Minimal GPT training repo; Chess-GPT was built on it"},
+    {"title": "nanochat (Karpathy)", "url": "https://github.com/karpathy/nanochat", "kind": "code", "why": "Modern successor: full LLM pipeline on one GPU node"}
+  ]
+}

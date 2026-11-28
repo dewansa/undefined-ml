@@ -66,6 +66,8 @@ table.t th { font-family: var(--display); font-weight: 600; color: var(--muted);
 table.t td.num { font-variant-numeric: tabular-nums; text-align: right; font-family: var(--mono); }
 .pill { display: inline-block; font: 600 .95cqw var(--mono); padding: .15cqw .6cqw; border-radius: 99px; background: var(--accent-soft); color: var(--accent); }
 .pill.warn { background: var(--warn-soft); color: var(--warn); }
+.learn { position: absolute; bottom: 1cqw; right: 4cqw; left: 4cqw; text-align: right; font-size: .95cqw; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.learn a, #reading-list a { color: var(--blue); }
 .pending { display: grid; place-items: center; height: 100%; border: 1px dashed var(--rule); border-radius: 6px; color: var(--muted); font-size: 1.3cqw; padding: 2cqw; text-align: center; }
 .footer { position: absolute; bottom: 1.2cqw; left: 4cqw; right: 4cqw; display: flex; justify-content: space-between; font: 1cqw var(--mono); color: var(--muted); }
 .tip { position: absolute; pointer-events: none; background: var(--ink); color: var(--panel); font: 1.05cqw var(--mono); padding: .35cqw .6cqw; border-radius: 4px; white-space: nowrap; z-index: 5; transform: translate(-50%, -120%); }
@@ -80,7 +82,6 @@ table.t td.num { font-variant-numeric: tabular-nums; text-align: right; font-fam
 
 <div id="stage">
 
-<!-- 1 ─────────────────────────────────────────────────────────────── -->
 <section class="slide" data-title="Title">
   <div class="eyebrow">Lecture · training a small language model from scratch</div>
   <div style="flex:1;display:grid;grid-template-columns:1.25fr 1fr;gap:3cqw;align-items:center">
@@ -92,18 +93,17 @@ table.t td.num { font-variant-numeric: tabular-nums; text-align: right; font-fam
     </div>
     <div class="fig"><svg id="title-board" viewBox="0 0 400 400" aria-label="Chess board with the next-move distribution"></svg></div>
   </div>
-  <div class="footer"><span>Stage 1 · human moves only · argmax with legal masking</span><span id="build-stamp"></span></div>
+  <div class="footer"><span>Stage 1 · learns only from human games · plays the most likely legal move</span><span id="build-stamp"></span></div>
 </section>
 
-<!-- 2 ─────────────────────────────────────────────────────────────── -->
 <section class="slide" data-title="What a language model does">
-  <div class="eyebrow">Part 1 · language models in one slide</div>
+  <div class="eyebrow">Part 1 · language models</div>
   <h2>A language model is a next-token predictor</h2>
   <div class="cols w46">
     <div style="display:grid;gap:1.2cqw;align-content:start">
       <ul>
-        <li>Input: a sequence of tokens <i>x</i><sub>1</sub> … <i>x</i><sub>t</sub>. Output: a probability for <b>every</b> token in the vocabulary as <i>x</i><sub>t+1</sub>.</li>
-        <li>Training: make the token that actually came next more likely. Loss = −log <i>p</i>(true next token), averaged over all positions.</li>
+        <li>Input: the tokens so far. Output: a probability for <b>every</b> token in the vocabulary being the next one.</li>
+        <li>Training: nudge the weights so the token that really came next gets a higher probability. The loss is small when the model gave the real next token a high probability.</li>
         <li>Generation: pick a token, append it, repeat.</li>
         <li>Words, code or chess moves: only the vocabulary changes.</li>
       </ul>
@@ -114,9 +114,25 @@ table.t td.num { font-variant-numeric: tabular-nums; text-align: right; font-fam
   </div>
 </section>
 
-<!-- 2b ────────────────────────────────────────────────────────────── -->
+<section class="slide" data-title="Words we'll use">
+  <div class="eyebrow">Part 1 · language models</div>
+  <h2>Words we'll use (come back to this slide any time)</h2>
+  <table class="t" style="font-size:1.35cqw">
+    <tr><th style="width:18%">Word</th><th>Plain meaning</th><th style="width:34%">In this project</th></tr>
+    <tr><td><b>token</b></td><td>one unit of input the model reads</td><td>one chess move, e.g. <code>g1f3</code></td></tr>
+    <tr><td><b>logits</b></td><td>the model's raw score for every possible next token</td><td>2,005 numbers, one per token</td></tr>
+    <tr><td><b>softmax</b></td><td>turns scores into probabilities that add up to 1</td><td>"Nf3 62%, d4 21%, …"</td></tr>
+    <tr><td><b>loss (cross-entropy)</b></td><td>−ln(probability given to the right answer). Small when the model was confident and right</td><td>7.6 = ln(2005) is pure guessing; 0 is perfect</td></tr>
+    <tr><td><b>ply</b></td><td>one half-move: one side's turn</td><td>"ply 40" = after White and Black each moved 20 times</td></tr>
+    <tr><td><b>top-1 accuracy</b></td><td>how often the model's favourite guess is the right one</td><td>does it pick the move the human actually played?</td></tr>
+    <tr><td><b>legal rate</b></td><td>how often its favourite guess is even a legal move</td><td>measured <i>without</i> telling it the rules</td></tr>
+    <tr><td><b>argmax</b></td><td>"take the highest-scoring option"</td><td>how the model picks its move when playing</td></tr>
+    <tr><td><b>Elo</b></td><td>a rating where a 400-point gap means about 10:1 odds</td><td>how we measure playing strength</td></tr>
+  </table>
+</section>
+
 <section class="slide" data-title="Tokens: text vs chess">
-  <div class="eyebrow">Part 1 · language models in one slide, continued</div>
+  <div class="eyebrow">Part 1 · language models</div>
   <h2>Tokens: text models learn a vocabulary from data; ours comes from the rules of movement</h2>
   <div class="cols">
     <div style="display:grid;gap:1cqw;align-content:start">
@@ -140,7 +156,6 @@ table.t td.num { font-variant-numeric: tabular-nums; text-align: right; font-fam
   </div>
 </section>
 
-<!-- 3 ─────────────────────────────────────────────────────────────── -->
 <section class="slide" data-title="Problem statement">
   <div class="eyebrow">Part 2 · our problem</div>
   <h2>Stage 1: reach ~1500 Elo against Stockfish, learning only from human games</h2>
@@ -148,10 +163,10 @@ table.t td.num { font-variant-numeric: tabular-nums; text-align: right; font-fam
     <div style="display:grid;gap:1.2cqw;align-content:start">
       <h3>The rules we set ourselves</h3>
       <ul>
-        <li><b>Data:</b> Lichess rated games (CC0), written as UCI moves.</li>
-        <li><b>Target:</b> the move the human played. No engine labels, no value head.</li>
+        <li><b>Data:</b> rated games from Lichess (free, public), written as moves like <code>e2e4</code> = "from e2 to e4".</li>
+        <li><b>Target:</b> the move the human played. No chess engine tells it what is good.</li>
         <li><b>Play:</b> mask the model's output to legal moves, take the most likely one. No search, no "thinking" tokens.</li>
-        <li><b>Success:</b> score ≥ 50% against Stockfish <code>UCI_Elo=1500</code> over 100+ games, or an Elo estimate ≥ 1500 with a confidence interval.</li>
+        <li><b>Success:</b> score at least 50% against the Stockfish chess engine set to play at <b>1500 Elo</b> (a solid club player), over 100+ games.</li>
       </ul>
     </div>
     <div style="display:grid;gap:1.2cqw;align-content:start">
@@ -167,9 +182,8 @@ table.t td.num { font-variant-numeric: tabular-nums; text-align: right; font-fam
   </div>
 </section>
 
-<!-- 4 ─────────────────────────────────────────────────────────────── -->
 <section class="slide" data-title="Tokenization">
-  <div class="eyebrow">Part 3 · data · tokenization</div>
+  <div class="eyebrow">Part 3 · data</div>
   <h2>One token per move, and the vocabulary is built from geometry</h2>
   <div class="cols w46">
     <div style="display:grid;gap:1cqw;align-content:start">
@@ -189,9 +203,8 @@ table.t td.num { font-variant-numeric: tabular-nums; text-align: right; font-fam
   </div>
 </section>
 
-<!-- 5 ─────────────────────────────────────────────────────────────── -->
 <section class="slide" data-title="Elo markers">
-  <div class="eyebrow">Part 3 · data · rating conditioning</div>
+  <div class="eyebrow">Part 3 · data</div>
   <h2>Each game starts by telling the model who is playing</h2>
   <div class="cols w46">
     <div style="display:grid;gap:1cqw;align-content:start">
@@ -207,27 +220,25 @@ table.t td.num { font-variant-numeric: tabular-nums; text-align: right; font-fam
   </div>
 </section>
 
-<!-- 6 ─────────────────────────────────────────────────────────────── -->
 <section class="slide" data-title="Data pipeline">
-  <div class="eyebrow">Part 3 · data · pipeline</div>
-  <h2>From a 30 GB Lichess dump to a memory-mapped array</h2>
+  <div class="eyebrow">Part 3 · data</div>
+  <h2>From a monthly Lichess file to training data</h2>
   <div class="cols w46">
     <div style="display:grid;gap:1cqw;align-content:start">
       <ol style="margin:0;padding-left:1.4em;display:grid;gap:.6cqw;font-size:1.45cqw;line-height:1.4">
-        <li>Stream the <code>.pgn.zst</code> dump: the first 6 GB of October 2026, downloaded with parallel range requests.</li>
-        <li>Cheap header filters first: rated only, <b>no bullet</b> (base + 40×increment &lt; 180 s), drop abandoned games and rules infractions.</li>
-        <li>Replay each game with python-chess to turn SAN (<code>Nf3</code>) into UCI (<code>g1f3</code>), in parallel on 15 cores. Drop games with fewer than 10 plies.</li>
-        <li>Write <code>moves.bin</code> (uint16 move ids, back to back) and <code>games.npy</code> (offset, length, ratings, split).</li>
-        <li>Split train/val <b>by game</b>: a hash of the game URL decides, so positions from one game never leak across.</li>
+        <li>Take the first 6 GB of the October 2026 file (the whole month is 30 GB and ~90M games).</li>
+        <li>Filter: rated games only, <b>no bullet</b> (under 3 minutes: rushed, noisy moves), no abandoned games, at least 10 plies.</li>
+        <li>Convert each game from the human notation <code>Nf3</code> to <code>g1f3</code> by replaying it on a board (15 CPU cores in parallel).</li>
+        <li>Store all moves as one long array of small integers, plus a table saying where each game starts.</li>
+        <li>Hold out 0.5% of <b>games</b> (not positions) for validation, so the model is tested on games it never saw.</li>
       </ol>
     </div>
     <div class="fig"><h3>Filter funnel</h3><div class="chart" id="funnel"></div><div class="caption" id="funnel-caption"></div></div>
   </div>
 </section>
 
-<!-- 7 ─────────────────────────────────────────────────────────────── -->
 <section class="slide" data-title="Game length and batching">
-  <div class="eyebrow">Part 3 · data · batching</div>
+  <div class="eyebrow">Part 3 · data</div>
   <h2>Games have very different lengths, so bucket them to avoid computing on padding</h2>
   <div class="cols">
     <div style="display:grid;gap:1cqw;align-content:start">
@@ -235,73 +246,120 @@ table.t td.num { font-variant-numeric: tabular-nums; text-align: right; font-fam
         <li>Max length 252 plies (3 prefix tokens + 252 moves + &lt;eos&gt; = 256). That covers more than 99.9% of games. Longer games are truncated, without &lt;eos&gt;.</li>
         <li><b>Random batches</b> pad every game to the longest one in the batch.</li>
         <li><b>Length bucketing:</b> shuffle, take a pool of 50 batches, sort the pool by length, cut it into batches, shuffle the batches.</li>
-        <li>Right padding plus a causal mask means real tokens never attend to padding.</li>
+        <li>Padding goes at the end of each game, and later we will see why the model then never looks at it.</li>
       </ul>
       <div class="controls"><button class="chip" id="pad-random" aria-pressed="false">random batches</button><button class="chip" id="pad-bucket" aria-pressed="true">length-bucketed</button><button class="chip" id="pad-shuffle">reshuffle</button></div>
       <div class="stat-row" style="grid-template-columns:1fr 1fr"><div class="stat"><b id="pad-pct">–</b><span>of compute spent on padding</span></div><div class="stat"><b id="pad-pct-other">–</b><span id="pad-other-label">the other strategy</span></div></div>
     </div>
-    <div class="fig"><div class="chart" id="pad-viz"></div><div class="caption">Each row is one game in a batch of 16 (real game lengths from the dev month). Grey shows padding.</div></div>
+    <div class="fig"><div class="chart" id="pad-viz"></div><div class="caption">Each row is one game; three batches of 16 (real game lengths from the dev month). Grey shows padding. The real run also rounds lengths up to multiples of 16 for speed, so it measured 10–15% padding.</div></div>
   </div>
 </section>
 
-<!-- 8 ─────────────────────────────────────────────────────────────── -->
+<section class="slide" data-title="Attention, intuitively">
+  <div class="eyebrow">Part 4 · the model</div>
+  <h2>Attention: every move looks back at the earlier moves that matter to it</h2>
+  <div class="cols w37">
+    <div style="display:grid;gap:1cqw;align-content:start">
+      <ul class="small">
+        <li>An MLP looks at <b>one</b> input. To predict a move we need information from <b>many</b> earlier moves: where did that knight go 12 moves ago?</li>
+        <li>Each position sends out a <b>question</b> (query). Every earlier position offers a <b>label</b> (key) and some <b>content</b> (value).</li>
+        <li>Good question–label match → read a lot of that position's content. The weights add up to 100%.</li>
+        <li>A <b>head</b> is one such question. 8 heads per layer ask different questions in parallel.</li>
+      </ul>
+      <p class="small muted">Real weights from the trained model. Click a move to see which earlier tokens one head reads when predicting the <i>next</i> move.</p>
+      <div class="controls small"><label>layer <input type="range" id="att-l" min="0" max="15" step="1" value="0"></label><label>head <input type="range" id="att-h" min="0" max="7" step="1" value="0"></label><span class="mono" id="att-lh"></span></div>
+    </div>
+    <div class="fig"><div class="tokens" id="att-seq"></div><div class="chart" id="att-chart"></div><div class="caption" id="att-caption"></div></div>
+  </div>
+</section>
+
+<section class="slide" data-title="Causal attention and the loss mask">
+  <div class="eyebrow">Part 4 · the model</div>
+  <h2>Causal attention, and which predictions count in the loss</h2>
+  <div class="cols">
+    <div class="fig"><h3>Attention mask (hover a row)</h3><svg id="mask-svg" viewBox="0 0 360 360"></svg></div>
+    <div style="display:grid;gap:1cqw;align-content:start">
+      <ul class="small">
+        <li>Position <i>t</i> may attend only to positions ≤ <i>t</i>, so the model can't peek at the move it must predict. Tested: changing a future token leaves earlier outputs unchanged.</li>
+        <li>Inputs are the sequence without its last token; targets are the sequence shifted by one.</li>
+        <li>We <b>ignore</b> targets that are Elo markers (given, not guessed) and padding: they get no loss.</li>
+      </ul>
+      <h3>Inputs → targets for one game</h3>
+      <div class="tokens" id="loss-seq"></div>
+      <p class="caption">Struck-through targets are ignored. Padding sits after the last real move, so the mask also means real moves never look at it.</p>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-title="One block">
+  <div class="eyebrow">Part 4 · the model</div>
+  <h2>One transformer block = look around, then think</h2>
+  <div class="cols">
+    <div style="display:grid;gap:1.2cqw;align-content:start">
+      <ol style="margin:0;padding-left:1.4em;display:grid;gap:.8cqw;font-size:1.5cqw;line-height:1.4">
+        <li><b>Look around (attention):</b> each move gathers information from earlier moves.</li>
+        <li><b>Think (MLP):</b> each move's vector goes through a small MLP on its own, the kind of network you already know.</li>
+        <li><b>Add, don't overwrite:</b> each step <i>adds</i> its result to a running vector per move, the "residual stream". Like adding notes to a shared notebook.</li>
+        <li><b>Normalize first:</b> before each step, rescale the vector to a steady size so 16 stacked blocks stay stable.</li>
+      </ol>
+      <p class="small">Stack 16 of these. Early blocks can work out "which piece is on which square"; later blocks can use that to judge moves. (That is the hypothesis; probing the hidden states is how you would check it.)</p>
+    </div>
+    <div class="fig"><svg id="block-svg" viewBox="0 0 420 380"></svg></div>
+  </div>
+</section>
+
 <section class="slide" data-title="Architecture">
   <div class="eyebrow">Part 4 · the model</div>
-  <h2>A decoder-only transformer: embed, 16 identical blocks, project back to moves</h2>
+  <h2>The whole model: turn moves into vectors, 16 blocks, score every possible next move</h2>
   <div class="cols w46">
     <div class="fig"><svg id="arch" viewBox="0 0 420 470"></svg></div>
     <div style="display:grid;gap:1cqw;align-content:start">
       <table class="t" id="param-table"></table>
       <ul class="small">
-        <li><b>Deep and narrow</b> (MobileLLM; Karvonen's 16×512 chess model): the model has to rebuild the board from the whole move history, which is a long chain of updates, so depth matters more than width.</li>
-        <li><b>Tied embeddings:</b> the matrix that turns a move into a vector is reused to turn the final vector into move scores. It saves 1M parameters, and it is the same idea read and written.</li>
+        <li><b>Deep and narrow</b> (16 blocks of width 512, as in earlier chess models): rebuilding the board from the move history is a long chain of updates, and each block adds one step.</li>
+        <li><b>Tied embeddings:</b> the same table turns a move into a vector at the input and scores moves at the output.</li>
+        <li><b>52M parameters</b> in total; a phone runs this easily.</li>
       </ul>
     </div>
   </div>
 </section>
 
-<!-- 9 ─────────────────────────────────────────────────────────────── -->
 <section class="slide" data-title="Modern block vs GPT-2">
-  <div class="eyebrow">Part 4 · the model · what changed since GPT-2</div>
-  <h2>The modern block: four small changes</h2>
+  <div class="eyebrow">Part 4 · the model · reference</div>
+  <h2>Since GPT-2: small upgrades, same idea</h2>
   <table class="t" style="font-size:1.4cqw">
     <tr><th>Component</th><th>GPT-2 (2019)</th><th>Ours (the LLaMA recipe)</th><th>Why</th></tr>
-    <tr><td>Normalization</td><td>LayerNorm (subtract mean, divide by std, add bias)</td><td><b>RMSNorm</b>: divide by root-mean-square</td><td>Cheaper, works just as well; the re-centering was not doing much work</td></tr>
-    <tr><td>Placement</td><td>Pre-norm (already in GPT-2)</td><td>Pre-norm: <code>x + f(norm(x))</code></td><td>Keeps a clean residual "highway" so gradients reach early layers</td></tr>
-    <tr><td>MLP</td><td>4C hidden, GELU</td><td><b>SwiGLU</b>: <code>W<sub>down</sub>(silu(W<sub>g</sub>x) ⊙ W<sub>up</sub>x)</code>, 8/3·C hidden</td><td>A learned gate per hidden unit; better loss at the same parameter count</td></tr>
-    <tr><td>Positions</td><td>Learned absolute embedding added to input</td><td><b>RoPE</b>: rotate q and k by position</td><td>Attention scores depend on <i>relative</i> distance; no extra parameters</td></tr>
-    <tr><td>Biases</td><td>Everywhere</td><td>None</td><td>Unnecessary with normalization; simpler</td></tr>
-    <tr><td>Dropout</td><td>0.1</td><td>None</td><td>Data is effectively unlimited; we rarely see a game twice</td></tr>
-    <tr><td>Attention kernel</td><td>Explicit softmax(QKᵀ)V</td><td><code>F.scaled_dot_product_attention(is_causal=True)</code></td><td>Same math, fused FlashAttention kernel</td></tr>
+    <tr><td>Normalization</td><td>LayerNorm (subtract mean, divide by std, add bias)</td><td><b>RMSNorm</b>: divide by root-mean-square</td><td>Simpler and cheaper, works as well</td></tr>
+    <tr><td>MLP</td><td>4C hidden, GELU</td><td><b>SwiGLU</b>: <code>W<sub>down</sub>(silu(W<sub>g</sub>x) ⊙ W<sub>up</sub>x)</code>, 8/3·C hidden</td><td>Lets the network switch features on and off; slightly better</td></tr>
+    <tr><td>Positions</td><td>Learned absolute embedding added to input</td><td><b>RoPE</b>: rotate q and k by position</td><td>Attention depends on <i>relative</i> distance ("3 moves ago")</td></tr>
+    <tr><td>Extras</td><td>biases, dropout</td><td>none</td><td>Simpler; we have plenty of data, so no need for dropout</td></tr>
   </table>
 </section>
 
-<!-- 10 ────────────────────────────────────────────────────────────── -->
 <section class="slide" data-title="RMSNorm">
-  <div class="eyebrow">Part 4 · the model · normalization</div>
+  <div class="eyebrow">Part 4 · the model · details</div>
   <h2>RMSNorm only rescales. LayerNorm also re-centers.</h2>
   <div class="cols w37">
     <div style="display:grid;gap:1cqw;align-content:start">
       <p><code>RMSNorm(x) = x / √(mean(x²) + ε) · g</code></p>
       <p><code>LayerNorm(x) = (x − mean(x)) / std(x) · g + b</code></p>
-      <p class="small">Drag the sliders. Shifting every input by the same amount changes RMSNorm's output, but not LayerNorm's. Scaling them leaves both unchanged. Both keep each layer's input at a predictable size, so training stays stable at depth 16.</p>
+      <p class="small"><b>Why normalize at all?</b> Keep the numbers flowing into each layer at a steady size, like BatchNorm in CNNs but per token. Otherwise they can grow or shrink through 16 blocks and training breaks.</p><p class="small">Drag the sliders: scaling the inputs changes neither output. Shifting them changes RMSNorm's output but not LayerNorm's, and in practice that difference doesn't matter.</p>
       <div class="controls"><label>shift <input type="range" id="norm-shift" min="-3" max="3" step="0.1" value="0"></label><label>scale <input type="range" id="norm-scale" min="0.2" max="4" step="0.1" value="1"></label></div>
     </div>
     <div class="fig"><div class="chart" id="norm-chart"></div></div>
   </div>
 </section>
 
-<!-- 11 ────────────────────────────────────────────────────────────── -->
 <section class="slide" data-title="SwiGLU">
-  <div class="eyebrow">Part 4 · the model · the MLP</div>
+  <div class="eyebrow">Part 4 · the model · details</div>
   <h2>SwiGLU: one branch decides how much of the other gets through</h2>
   <div class="cols">
     <div style="display:grid;gap:1cqw;align-content:start">
       <ul>
         <li>The MLP is where most parameters live: 2/3 of each block.</li>
         <li>GPT-2: <code>W<sub>2</sub> · gelu(W<sub>1</sub> x)</code>.</li>
-        <li>SwiGLU: <code>W<sub>down</sub> · (silu(W<sub>gate</sub> x) ⊙ W<sub>up</sub> x)</code>. The gate is computed from the input, so each hidden unit can be switched on or off depending on the position, much like "is this piece pinned?".</li>
-        <li>Three matrices instead of two, so the hidden size is 8/3·C (1,408 for C = 512) to keep the parameter count equal.</li>
+        <li>SwiGLU: compute two things from the input, a <b>gate</b> and a <b>value</b>, and multiply them. The gate decides how much of each value passes, depending on the position, much like "is this piece pinned?".</li>
+        <li>Try the sliders: a gate near 0 blocks the value, a large gate lets it through.</li>
       </ul>
       <div class="controls"><label>gate input <input type="range" id="glu-g" min="-4" max="4" step="0.1" value="1.5"></label><label>up value <input type="range" id="glu-u" min="-2" max="2" step="0.1" value="1"></label></div>
       <p class="mono small" id="glu-out"></p>
@@ -310,17 +368,17 @@ table.t td.num { font-variant-numeric: tabular-nums; text-align: right; font-fam
   </div>
 </section>
 
-<!-- 12 ────────────────────────────────────────────────────────────── -->
 <section class="slide" data-title="RoPE">
-  <div class="eyebrow">Part 4 · the model · positions</div>
-  <h2>RoPE: encode position by rotating, so attention sees only the distance</h2>
+  <div class="eyebrow">Part 4 · the model · details</div>
+  <h2>RoPE: tell attention how far apart two moves are</h2>
   <div class="cols w46">
     <div style="display:grid;gap:1cqw;align-content:start">
       <ul class="small">
-        <li>Split the query and key vectors into 2-D pairs. At position <i>m</i>, rotate pair <i>i</i> by angle <i>m·θ<sub>i</sub></i>, where θ<sub>i</sub> = 10000<sup>−2i/D</sup>.</li>
-        <li>The attention score <code>q·k</code> then depends only on <i>m − n</i>, because the rotations cancel except for their difference.</li>
-        <li>Fast-spinning pairs encode fine position (which ply?); slow pairs encode coarse position (opening or endgame?).</li>
-        <li>Tested: same score for positions (3, 1) and (10, 8).</li>
+        <li>Attention alone doesn't know <i>order</i>. RoPE fixes that like a clock: each position turns the query and key vectors by a fixed angle per step.</li>
+        <li>Comparing two clock hands only depends on the angle <i>between</i> them, so the match score depends on how far apart the moves are, not where they are.</li>
+        <li>Some hands spin fast (fine position: "1 move ago"), some slowly (coarse: "opening or endgame?").</li>
+        <li>Press "shift both +5": both vectors turn, the score q·k stays the same.</li>
+        <li class="muted">Formula: pair <i>i</i> turns by θ<sub>i</sub> = 10000<sup>−2i/D</sup> per position.</li>
       </ul>
       <div class="controls"><label>query pos m <input type="range" id="rope-m" min="0" max="40" step="1" value="6"></label><label>key pos n <input type="range" id="rope-n" min="0" max="40" step="1" value="2"></label><label>pair i <input type="range" id="rope-i" min="0" max="31" step="1" value="2"></label><button class="chip" id="rope-shift">shift both +5</button></div>
       <p class="mono small" id="rope-out"></p>
@@ -329,42 +387,9 @@ table.t td.num { font-variant-numeric: tabular-nums; text-align: right; font-fam
   </div>
 </section>
 
-<!-- 13 ────────────────────────────────────────────────────────────── -->
-<section class="slide" data-title="Causal attention and the loss mask">
-  <div class="eyebrow">Part 4 · the model · what may look at what</div>
-  <h2>Causal attention, and which predictions count in the loss</h2>
-  <div class="cols">
-    <div class="fig"><h3>Attention mask (hover a row)</h3><svg id="mask-svg" viewBox="0 0 360 360"></svg></div>
-    <div style="display:grid;gap:1cqw;align-content:start">
-      <ul class="small">
-        <li>Position <i>t</i> may attend only to positions ≤ <i>t</i>, so the model can't peek at the move it must predict. Tested: changing a future token leaves earlier outputs unchanged.</li>
-        <li>Inputs are the sequence without its last token; targets are the sequence shifted by one.</li>
-        <li>We <b>ignore</b> targets that are Elo markers (given, not guessed) and padding.</li>
-      </ul>
-      <h3>Inputs → targets for one game</h3>
-      <div class="tokens" id="loss-seq"></div>
-      <p class="caption">Struck-through targets are ignored (<code>ignore_index = −100</code>).</p>
-    </div>
-  </div>
-</section>
-
-<!-- 14 ────────────────────────────────────────────────────────────── -->
-<section class="slide" data-title="Training recipe">
-  <div class="eyebrow">Part 5 · training</div>
-  <h2>Optimizer and schedule: standard, small-GPT defaults, then measured</h2>
-  <div class="cols">
-    <div style="display:grid;gap:1cqw;align-content:start">
-      <table class="t" id="recipe-table"></table>
-      <p class="caption">Starting values from Karvonen (2024) and Zhang et al. (2024), which used the same 16×512 shape with AdamW 3e-4, β = (0.9, 0.95), wd 0.1, ~100K tokens per batch. The learning rate was then chosen by sweeps.</p>
-    </div>
-    <div class="fig"><h3>Learning-rate schedule</h3><div class="controls small"><label>warmup <input type="range" id="lr-warm" min="0" max="3000" step="100" value="1000"></label><label>min ratio <input type="range" id="lr-min" min="0" max="0.5" step="0.05" value="0.1"></label></div><div class="chart" id="lr-chart"></div></div>
-  </div>
-</section>
-
-<!-- 14b ───────────────────────────────────────────────────────────── -->
 <section class="slide" data-title="The training loop">
   <div class="eyebrow">Part 5 · training</div>
-  <h2>The whole training loop, minus logging and checkpoints</h2>
+  <h2>The whole training loop, minus logging and saving</h2>
   <div class="cols w64">
     <pre class="mono" style="font-size:1.22cqw;line-height:1.5;background:var(--bg);padding:1.4cqw;border-radius:6px;margin:0;overflow:auto">for step in range(max_steps):
     lr = lr_at(step)                      # warmup, then cosine
@@ -380,26 +405,36 @@ table.t td.num { font-variant-numeric: tabular-nums; text-align: right; font-fam
     opt.step()</pre>
     <div style="display:grid;gap:1cqw;align-content:start">
       <ul class="small">
-        <li>Every position in every game is a training example. One batch of ~96K tokens gives ~80K predictions at once, thanks to the causal mask.</li>
+        <li>Every position in every game is a training example. One batch (a budget of 96K token slots, about 78K real moves) gives 78K predictions at once, thanks to the causal mask.</li>
         <li><code>ignore_index=-100</code> is how Elo markers and padding are left out.</li>
-        <li>bf16 autocast for speed; the loss is computed in fp32 for stability.</li>
+        <li>Most math runs in 16-bit numbers for speed; the loss uses 32-bit for accuracy.</li>
         <li>The real file (<code>train.py</code>) adds evaluation, TensorBoard, a status file, checkpoints and resume.</li>
       </ul>
     </div>
   </div>
 </section>
 
-<!-- 15 ────────────────────────────────────────────────────────────── -->
+<section class="slide" data-title="Training recipe">
+  <div class="eyebrow">Part 5 · training</div>
+  <h2>Optimizer and schedule: standard, small-GPT defaults, then measured</h2>
+  <div class="cols">
+    <div style="display:grid;gap:1cqw;align-content:start">
+      <table class="t" id="recipe-table"></table>
+      <p class="caption">Starting values from Karvonen (2024) and Zhang et al. (2024), which used the same 16×512 shape with AdamW 3e-4, β = (0.9, 0.95), wd 0.1, ~100K tokens per batch. The learning rate was then chosen by sweeps.</p>
+    </div>
+    <div class="fig"><h3>Learning-rate schedule</h3><div class="controls small"><label>warmup <input type="range" id="lr-warm" min="0" max="3000" step="100" value="1000"></label><label>min ratio <input type="range" id="lr-min" min="0" max="0.5" step="0.05" value="0.1"></label></div><div class="chart" id="lr-chart"></div></div>
+  </div>
+</section>
+
 <section class="slide" data-title="Scale up gradually">
-  <div class="eyebrow">Part 5 · our approach</div>
+  <div class="eyebrow">Part 6 · process and checks</div>
   <h2>Small before big: every stage must pass before we pay for the next</h2>
   <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:1.2cqw;flex:1" id="ladder-steps"></div>
   <p class="caption">Under a $30 budget and an overnight deadline, the GPU job ran smoke test → sweeps → automatic LR pick → full run without waiting on a human. Any stage could still be stopped from outside.</p>
 </section>
 
-<!-- 16 ────────────────────────────────────────────────────────────── -->
 <section class="slide" data-title="Validating correctness">
-  <div class="eyebrow">Part 5 · how we know the code is right</div>
+  <div class="eyebrow">Part 6 · process and checks</div>
   <h2>Tests that catch the bugs that silently ruin a training run</h2>
   <div class="cols">
     <table class="t">
@@ -414,18 +449,15 @@ table.t td.num { font-variant-numeric: tabular-nums; text-align: right; font-fam
       <tr><td>Batches are deterministic, and no game appears twice in an epoch</td><td>broken resume, duplicates</td></tr>
     </table>
     <div style="display:grid;gap:1cqw;align-content:start">
-      <h3>Before every commit</h3>
-      <p class="mono small">ruff check · ruff format --check · pyright · pytest</p>
-      <h3>Independent reviews</h3>
+            <h3>Independent reviews</h3>
       <p class="small">Fresh-context AI reviewers (they don't share our conversation) read the code and the plan, and report findings ranked by severity: the literature, the code after each milestone, and the ML plan. Every finding and our decision is logged in <code>docs/DECISIONS.md</code>.</p>
       <div id="review-summary"></div>
     </div>
   </div>
 </section>
 
-<!-- 16b ───────────────────────────────────────────────────────────── -->
 <section class="slide" data-title="Bugs caught early">
-  <div class="eyebrow">Part 5 · how we know the run is healthy</div>
+  <div class="eyebrow">Part 6 · process and checks</div>
   <h2>Three bugs caught before they cost GPU time</h2>
   <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:2cqw;flex:1">
     <div style="display:grid;gap:.8cqw;align-content:start;border-top:3px solid var(--warn);padding-top:1cqw">
@@ -450,9 +482,8 @@ table.t td.num { font-variant-numeric: tabular-nums; text-align: right; font-fam
   <p class="caption">Lesson: plan memory for the <i>largest</i> batch, verify every download, and measure before you extrapolate.</p>
 </section>
 
-<!-- 17 ────────────────────────────────────────────────────────────── -->
 <section class="slide" data-title="CPU dev run">
-  <div class="eyebrow">Part 6 · results · stage 1 of the ladder</div>
+  <div class="eyebrow">Part 6 · process · step 1</div>
   <h2>On 4 CPU cores: 1M parameters, a few minutes, and it already learns the rules</h2>
   <div class="cols">
     <div class="fig"><h3>Loss</h3><div class="chart" id="dev-loss"></div></div>
@@ -461,36 +492,24 @@ table.t td.num { font-variant-numeric: tabular-nums; text-align: right; font-fam
   <p class="caption" id="dev-caption"></p>
 </section>
 
-<!-- 18 ────────────────────────────────────────────────────────────── -->
 <section class="slide" data-title="Learning-rate sweeps">
-  <div class="eyebrow">Part 6 · results · choosing the learning rate</div>
-  <h2>Learning-rate sweeps: cheap runs that pick the most important hyperparameter</h2>
+  <div class="eyebrow">Part 6 · process · step 4</div>
+  <h2>Learning-rate sweeps: short, cheap runs pick the most important setting</h2>
   <div class="cols">
     <div class="fig"><h3>Validation loss vs learning rate</h3><div class="chart" id="sweep-chart"></div><div class="caption">Small: 8×256 (6.6M params), 1,000 steps. Full: 16×512 (51M), 500 steps. Same data.</div></div>
     <div class="fig"><h3>Training loss curves, full model</h3><div class="chart" id="sweep-curves"></div><div class="caption" id="sweep-caption"></div></div>
   </div>
 </section>
 
-<!-- 19 ────────────────────────────────────────────────────────────── -->
 <section class="slide" data-title="GPU smoke test">
-  <div class="eyebrow">Part 6 · results · smoke test on the H100</div>
+  <div class="eyebrow">Part 6 · process · step 3</div>
   <h2>Smoke test: does the full config work, how fast is it, does resume work?</h2>
   <div class="stat-row" id="smoke-stats"></div>
   <div class="cols"><div class="fig"><h3>Throughput (real tokens/s)</h3><div class="chart" id="smoke-tps"></div></div><div style="display:grid;gap:1cqw;align-content:start" id="smoke-notes"></div></div>
 </section>
 
-<!-- 19b ───────────────────────────────────────────────────────────── -->
-<section class="slide" data-title="Self-play samples">
-  <div class="eyebrow">Part 7 · monitoring · what the raw model writes</div>
-  <h2>Let the model play both sides, with no legal-move mask, until it makes an illegal move</h2>
-  <div class="controls"><label>training step <input type="range" id="smp-step" min="0" max="0" step="1" value="0"></label><span class="mono" id="smp-label"></span></div>
-  <div id="smp-games" style="display:grid;gap:1.2cqw;align-content:start;flex:1"></div>
-  <p class="caption">Sampled at temperature 1 with the Elo tokens set to 1500 and 2200. Each line ends with how the game stopped. Early in training it fails at once; later it plays recognisable openings, then much longer legal games.</p>
-</section>
-
-<!-- 20 ────────────────────────────────────────────────────────────── -->
 <section class="slide" data-title="Monitoring">
-  <div class="eyebrow">Part 7 · monitoring the full run</div>
+  <div class="eyebrow">Part 6 · process · watching the full run</div>
   <h2>What we watch, and what would make us stop</h2>
   <div class="cols">
     <table class="t">
@@ -510,20 +529,26 @@ table.t td.num { font-variant-numeric: tabular-nums; text-align: right; font-fam
   </div>
 </section>
 
-<!-- 21 ────────────────────────────────────────────────────────────── -->
+<section class="slide" data-title="Self-play samples">
+  <div class="eyebrow">Part 6 · process · watching the full run</div>
+  <h2>Let the model play itself with no rules enforced: how long until it breaks?</h2>
+  <div class="controls"><label>training step <input type="range" id="smp-step" min="0" max="0" step="1" value="0"></label><span class="mono" id="smp-label"></span></div>
+  <div id="smp-games" style="display:grid;gap:1.2cqw;align-content:start;flex:1"></div>
+  <p class="caption">The model plays both sides, picking moves at random in proportion to its probabilities, with the Elo tokens set to 1500 and 2200. Early in training it breaks at once. Later it plays real openings, then long games that end with the model declaring the game over, as humans do when they resign.</p>
+</section>
+
 <section class="slide" data-title="Full run: loss and accuracy">
-  <div class="eyebrow">Part 8 · results · the full run</div>
+  <div class="eyebrow">Part 7 · results</div>
   <h2 id="full-title">The full run</h2>
   <div class="cols">
     <div class="fig"><h3>Loss</h3><div class="chart" id="full-loss"></div></div>
-    <div class="fig"><h3>Top-1 vs the human move, and legal rate</h3><div class="chart" id="full-acc"></div></div>
+    <div class="fig"><h3>Top-1 (same move as the human) and legal rate</h3><div class="chart" id="full-acc"></div></div>
   </div>
   <p class="caption" id="full-caption"></p>
 </section>
 
-<!-- 22 ────────────────────────────────────────────────────────────── -->
 <section class="slide" data-title="Legal rate by game phase">
-  <div class="eyebrow">Part 8 · results · is it tracking the board?</div>
+  <div class="eyebrow">Part 7 · results</div>
   <h2>Legal rate by game phase: late positions need the longest memory</h2>
   <div class="cols w64">
     <div class="fig"><div class="chart" id="ply-chart"></div><div class="controls"><label>checkpoint <input type="range" id="ply-step" min="0" max="0" step="1" value="0"></label><span class="mono" id="ply-label"></span></div></div>
@@ -535,19 +560,36 @@ table.t td.num { font-variant-numeric: tabular-nums; text-align: right; font-fam
   </div>
 </section>
 
-<!-- 23 ────────────────────────────────────────────────────────────── -->
+<section class="slide" data-title="Elo in one slide">
+  <div class="eyebrow">Part 8 · playing strength</div>
+  <h2>Elo in one slide: rating gaps predict scores</h2>
+  <div class="cols">
+    <div style="display:grid;gap:1cqw;align-content:start">
+      <ul class="small">
+        <li>Expected score = 1 / (1 + 10<sup>−gap/400</sup>), where a win counts 1, a draw ½ and a loss 0.</li>
+        <li>Equal ratings → 50%. +200 → about 76%. +400 → about 91%.</li>
+        <li>Our opponent is Stockfish with <code>UCI_Elo</code> set to a level: a calibrated ladder.</li>
+        <li>Play 100 games per level, see the score, and convert it back into a rating.</li>
+        <li>With 100 games the score itself is uncertain by about ±10 percentage points, so the rating is uncertain by about ±70 Elo. That is what the error bars show.</li>
+      </ul>
+      <div class="controls"><label>rating gap <input type="range" id="elo-gap" min="-600" max="600" step="25" value="200"></label><label>games <input type="range" id="elo-n" min="10" max="400" step="10" value="100"></label></div>
+      <p class="mono small" id="elo-out"></p>
+    </div>
+    <div class="fig"><div class="chart" id="elo-curve"></div></div>
+  </div>
+</section>
+
 <section class="slide" data-title="Elo ladder">
-  <div class="eyebrow">Part 9 · results · playing strength</div>
+  <div class="eyebrow">Part 8 · playing strength</div>
   <h2 id="elo-h2">Elo ladder against Stockfish</h2>
   <div class="cols w64">
-    <div class="fig"><div class="chart" id="ladder-chart"></div><div class="caption">Dots: Elo implied by the score at each Stockfish level, with 95% intervals. Band: one maximum-likelihood rating fitted to all games.</div></div>
+    <div class="fig"><div class="chart" id="ladder-chart"></div><div class="caption">Dots: the rating implied by the score at each Stockfish level; bars show how unsure we are (95%). Band: the single rating that best explains all the games together.</div></div>
     <div style="display:grid;gap:1cqw;align-content:start"><table class="t" id="ladder-table"></table><p class="caption" id="ladder-method"></p></div>
   </div>
 </section>
 
-<!-- 24 ────────────────────────────────────────────────────────────── -->
 <section class="slide" data-title="Strength vs conditioned Elo">
-  <div class="eyebrow">Part 9 · results · rating conditioning</div>
+  <div class="eyebrow">Part 8 · playing strength</div>
   <h2>Ask for a stronger player, get a stronger player?</h2>
   <div class="cols w64">
     <div class="fig"><div class="chart" id="cond-chart"></div><div class="caption" id="cond-caption"></div></div>
@@ -555,19 +597,8 @@ table.t td.num { font-variant-numeric: tabular-nums; text-align: right; font-fam
   </div>
 </section>
 
-<!-- 25 ────────────────────────────────────────────────────────────── -->
-<section class="slide" data-title="Cost and lessons">
-  <div class="eyebrow">Part 10 · what it cost and what we learned</div>
-  <h2>Cost, and lessons for students</h2>
-  <div class="cols w46">
-    <div style="display:grid;gap:1cqw;align-content:start"><table class="t" id="cost-table"></table></div>
-    <div><ul class="small" id="lessons"></ul></div>
-  </div>
-</section>
-
-<!-- 26 ────────────────────────────────────────────────────────────── -->
 <section class="slide" data-title="Live demo">
-  <div class="eyebrow">Part 11 · live demo</div>
+  <div class="eyebrow">Part 9 · live demo</div>
   <h2>Play against it: a 51M-parameter model, on a laptop CPU</h2>
   <div class="cols">
     <div style="display:grid;gap:1cqw;align-content:start">
@@ -594,22 +625,36 @@ uv run chessgpt-play --checkpoint chessgpt.pt --web
   </div>
 </section>
 
-<!-- 27 ────────────────────────────────────────────────────────────── -->
+<section class="slide" data-title="Cost and lessons">
+  <div class="eyebrow">Part 10 · wrap-up</div>
+  <h2>Cost, and lessons for students</h2>
+  <div class="cols w64">
+    <div><h3>Lessons</h3><ul class="small" id="lessons"></ul></div>
+    <div style="display:grid;gap:1cqw;align-content:start"><h3>Cost</h3><table class="t" id="cost-table"></table></div>
+  </div>
+</section>
+
 <section class="slide" data-title="Next steps">
-  <div class="eyebrow">Part 12 · where next</div>
+  <div class="eyebrow">Part 10 · wrap-up</div>
   <h2>Toward Stage 2</h2>
   <div class="cols">
     <ul id="next-steps">
       <li><b>More data and longer training.</b> We used a fraction of one month. Loss was still falling.</li>
-      <li><b>Probing:</b> train linear probes on the hidden states to read out the board (Karvonen 2024; Othello-GPT).</li>
+      <li><b>Probing:</b> train simple classifiers on the hidden vectors to read out the board, the test of whether it really tracks it (Karvonen 2024; Othello-GPT).</li>
       <li><b>Engine targets:</b> train on Stockfish's best move or win probability instead of the human move (searchless chess, Ruoss et al. 2024).</li>
       <li><b>Search at play time:</b> look a few moves ahead with the model as the policy.</li>
     </ul>
     <div style="display:grid;gap:1cqw;align-content:start">
-      <p class="big-quote">A next-token predictor trained on strings learned the rules, and the board, from the moves alone.</p>
+      <p class="big-quote">A next-token predictor trained on move strings learned to play legal chess deep into games, which strongly suggests it tracks the board.</p>
       <p class="small muted">Code, configs, logs, decisions and reviews: <span class="mono">github.com/dewansa/undefined-ml</span></p>
     </div>
   </div>
+</section>
+
+<section class="slide" data-title="Further reading">
+  <div class="eyebrow">Part 10 · wrap-up</div>
+  <h2>Further reading: the best explainers we found for each topic</h2>
+  <div id="reading-list" style="display:grid;grid-template-columns:repeat(4,1fr);gap:.8cqw 1.6cqw;align-content:start;flex:1;overflow:auto"></div>
 </section>
 
 </div>
@@ -860,7 +905,7 @@ function renderRope() {
   const svg = document.getElementById("rope-svg"); svg.innerHTML = "";
   el("circle", { cx: 0, cy: 0, r: 110, fill: "none", stroke: css("--rule") }, svg);
   el("line", { x1: -120, x2: 120, y1: 0, y2: 0, stroke: css("--rule") }, svg); el("line", { y1: -120, y2: 120, x1: 0, x2: 0, stroke: css("--rule") }, svg);
-  const arrow = (v, col, label, dash) => { el("line", { x1: 0, y1: 0, x2: v[0], y2: -v[1], stroke: col, "stroke-width": 3, "stroke-dasharray": dash || "" }, svg); el("circle", { cx: v[0], cy: -v[1], r: 4, fill: col }, svg); el("text", { x: v[0] * 1.12, y: -v[1] * 1.12, fill: col, "font-size": 12, "text-anchor": "middle", "font-weight": 600 }, svg).textContent = label; };
+  const arrow = (v, col, label, dash) => { el("line", { x1: 0, y1: 0, x2: v[0], y2: -v[1], stroke: col, "stroke-width": 3, "stroke-dasharray": dash || "" }, svg); el("circle", { cx: v[0], cy: -v[1], r: 4, fill: col }, svg); el("text", { x: v[0] * 1.25 + (v[0] >= 0 ? 8 : -8), y: -v[1] * 1.25 + 4, fill: col, "font-size": 12, "text-anchor": "middle", "font-weight": 600 }, svg).textContent = label; };
   arrow(ROPE_Q, css("--rule"), "q", "3 3"); arrow(ROPE_K, css("--rule"), "k", "3 3");
   arrow(q, css("--accent"), `q@${m}`); arrow(k, css("--blue"), `k@${n}`);
   const dot = (q[0] * k[0] + q[1] * k[1]) / 1000;
@@ -886,7 +931,7 @@ function renderMask(hover = -1) {
 // ---------- slide 14: recipe + LR schedule ----------
 function renderRecipe() {
   const plan = DATA.plan || {}; const lr = plan.lr ? plan.lr.toExponential(1) : "from the sweep"; const steps = plan.max_steps || 20000;
-  document.getElementById("recipe-table").innerHTML = [["optimizer", "AdamW, β = (0.9, 0.95), weight decay 0.1 on matrices"], ["learning rate", `${lr}, linear warmup, cosine decay to 10%`], ["batch", "1,536 games ≈ 110K real tokens per step"], ["steps", plan.max_steps ? `${plan.max_steps.toLocaleString()} (fits the time budget)` : "fit to the time budget"], ["precision", "bf16 autocast, fp32 master weights"], ["stability", "grad-norm clip 1.0, residual init scaled 1/√(2L)"], ["speed", "torch.compile, fused AdamW, FlashAttention via SDPA"]].map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join("");
+  document.getElementById("recipe-table").innerHTML = [["optimizer", "Adam with weight decay (AdamW): the usual choice for transformers"], ["learning rate", `peak ${lr}: warm up slowly, then glide down along a cosine curve`], ["batch", "96K token slots per step (about 78K real moves)"], ["length", plan.max_steps ? `${plan.max_steps.toLocaleString()} steps ≈ 3.1B moves read (each game ~4.6 times)` : "as many steps as fit the time budget"], ["precision", "16-bit math for speed"], ["safety", "clip unusually large gradients"]].map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join("");
   const w = +document.getElementById("lr-warm").value, mn = +document.getElementById("lr-min").value; const base = plan.lr || 6e-4;
   const pts = []; for (let s = 0; s <= steps; s += Math.max(1, Math.floor(steps / 200))) { const v = s < w ? base * (s + 1) / w : base * (mn + (1 - mn) * 0.5 * (1 + Math.cos(Math.PI * Math.min(1, (s - w) / Math.max(1, steps - w))))); pts.push([s, v]); }
   lineChart(document.getElementById("lr-chart"), { series: [{ name: "learning rate", points: pts, color: css("--accent") }], xLabel: "step", yLabel: "LR", yMin: 0, yFmt: (v) => v.toExponential(0) });
@@ -915,7 +960,7 @@ function renderDev() {
   lineChart(document.getElementById("dev-loss"), { series: [{ name: "train", points: d["train/loss"] || [], color: css("--muted"), width: 1.2 }, { name: "validation", points: d["val/loss"] || [], color: css("--accent"), markers: true }], xLabel: "step", yLabel: "cross-entropy (nats)" });
   lineChart(document.getElementById("dev-legal"), { series: bucketSeries(DATA.dev_legal_by_ply || []), xLabel: "step", yLabel: "legal rate", yMin: 0, yMax: 1, yFmt: (v) => pct(v, 0) });
   const v = d["val/legal_rate"] || [], t = d["val/top1"] || [];
-  if (v.length) document.getElementById("dev-caption").textContent = `4 layers × 128 wide, 1.1M parameters, 1,500 steps of 32 games, on 4 CPU cores. Validation legal rate ${pct(v[0][1])} → ${pct(v[v.length - 1][1])}; top-1 agreement with the human ${pct(t[t.length - 1][1])}. Early plies are learned first (openings), late plies last.`;
+  if (v.length) document.getElementById("dev-caption").textContent = `4 layers × 128 wide, 1.1M parameters, 1,500 steps of 32 games, on 4 CPU cores. Validation legal rate ${pct(v[0][1])} → ${pct(v[v.length - 1][1])}; top-1 agreement with the human ${pct(t[t.length - 1][1])}. Early plies are learned first (openings), late plies last. The loss starts at 7.6 = ln(2005): pure guessing among all tokens.`;
 }
 
 // ---------- slide 18: sweeps ----------
@@ -926,7 +971,7 @@ function renderSweeps() {
   else lineChart(c, { series: [{ name: "small 8×256", points: sm.map(r => [r.lr, r.val_loss]), color: css("--blue"), markers: true }, { name: "full 16×512", points: fu.map(r => [r.lr, r.val_loss]), color: css("--accent"), markers: true }], logX: true, xLabel: "learning rate (log scale)", yLabel: "validation loss", xFmt: (v) => v.toExponential(0) });
   const curves = DATA.sweep_full_curves || {}; const cols = [css("--blue"), css("--accent"), css("--gold"), css("--warn")];
   lineChart(document.getElementById("sweep-curves"), { series: Object.entries(curves).map(([k, pts], i) => ({ name: "lr " + k.replace("sweep_full_lr", ""), points: pts, color: cols[i % cols.length], width: 1.5 })), xLabel: "step", yLabel: "train loss" });
-  const plan = DATA.plan; if (plan) document.getElementById("sweep-caption").textContent = `Rule, fixed before seeing results: lowest validation loss; ties within 0.01 go to the smaller LR. Picked ${plan.lr} for the full run.`;
+  const plan = DATA.plan; if (plan) document.getElementById("sweep-caption").textContent = `Rule, fixed before seeing results: take the LR with the lowest validation loss; if that is the largest LR tried, back off to the geometric mean of the top two, because short runs flatter high LRs. Picked ${plan.lr.toExponential(1)} for a run 80× longer.`;
 }
 
 // ---------- slide 19: smoke ----------
@@ -946,18 +991,24 @@ function renderSamples() {
   if (!S.length) return pending(box, "Waiting for samples");
   sl.max = S.length - 1; if (!sl.dataset.init) { sl.value = S.length - 1; sl.dataset.init = 1; }
   const s = S[+sl.value]; document.getElementById("smp-label").textContent = `step ${s.step.toLocaleString()}`;
-  box.innerHTML = s.games.map((g, i) => { const m = g.match(/^(.*?)\s*\[(.*)\]$/) || [null, g, ""]; const moves = m[1] ? m[1].split(" ") : []; return `<div><div class="caption">Elo token ${i ? 2200 : 1500} · ${m[2]}</div><div class="tokens" style="font-size:1.05cqw">${moves.map(t => `<span class="tok">${t}</span>`).join("")}<span class="tok special">✗</span></div></div>`; }).join("");
+  const plain = (note) => { let mm;
+    if ((mm = note.match(/illegal move (\S+) at ply (\d+)/))) return [`broke at ply ${mm[2]}: tried the illegal move ${mm[1]}`, `✗ ${mm[1]}`, true];
+    if (note.includes("ended the game") && note.includes("board says: None")) return ["the model declared the game over (like a resignation); the board says play could go on", "game over", false];
+    if (note.includes("ended the game")) return ["the model declared the game over, and the board agrees (" + note.split("board says:")[1].trim() + ")", "game over ✓", false];
+    if (note.startsWith("game over")) return ["the game reached a real end: " + note, "✓", false];
+    return [note, "", false]; };
+  box.innerHTML = s.games.map((g, i) => { const m = g.match(/^(.*?)\s*\[(.*)\]$/) || [null, g, ""]; const moves = m[1] ? m[1].split(" ") : []; const parts = m[2].split("; "); const [txt, tag, bad] = plain(parts.slice(1).join("; ")); return `<div><div class="caption">Elo token ${i ? 2200 : 1500} · ${parts[0]} · ${txt}</div><div class="tokens" style="font-size:1.05cqw">${moves.map(t => `<span class="tok">${t}</span>`).join("")}${tag ? `<span class="tok ${bad ? "special" : ""}">${tag}</span>` : ""}</div></div>`; }).join("");
 }
 
 // ---------- slide 20: status ----------
-function renderStatus() { const st = DATA.full_status || (DATA.smoke || {}).status; document.getElementById("status-json").textContent = st ? JSON.stringify(Object.fromEntries(Object.entries(st).map(([k, v]) => [k, typeof v === "number" ? +v.toPrecision(5) : v])), null, 1) : "status.json appears once the run starts"; }
+function renderStatus() { const st = DATA.full_status || (DATA.smoke || {}).status; const keep = ["step", "max_steps", "eta_min", "train/loss", "perf/tokens_per_s", "perf/gpu_mem_gb"]; document.getElementById("status-json").textContent = st ? JSON.stringify(Object.fromEntries(keep.filter(k => k in st).map(k => [k, typeof st[k] === "number" ? +st[k].toPrecision(4) : st[k]])), null, 1) : "status.json appears once the run starts"; }
 
 // ---------- slide 21/22: full run ----------
 function renderFull() {
   const f = DATA.full || {}, st = DATA.full_status;
   lineChart(document.getElementById("full-loss"), { series: [{ name: "train", points: f["train/loss"] || [], color: css("--muted"), width: 1.2 }, { name: "validation", points: f["val/loss"] || [], color: css("--accent"), markers: true }], xLabel: "step", yLabel: "cross-entropy (nats)" });
   lineChart(document.getElementById("full-acc"), { series: [{ name: "legal rate (no mask)", points: f["val/legal_rate"] || [], color: css("--accent"), markers: true }, { name: "top-1 = human move", points: f["val/top1"] || [], color: css("--blue"), markers: true }], xLabel: "step", yLabel: "", yMin: 0, yMax: 1, yFmt: (v) => pct(v, 0) });
-  if (st) { document.getElementById("full-title").textContent = `The full run: 51M parameters, ${kfmt(st.tokens_seen)} tokens`; const v = f["val/loss"] || [], t = f["val/top1"] || [], l = f["val/legal_rate"] || []; if (v.length) document.getElementById("full-caption").textContent = `Step ${st.step.toLocaleString()} of ${st.max_steps.toLocaleString()}. Final validation loss ${fmt(v[v.length - 1][1], 3)}, top-1 ${pct(t[t.length - 1][1])}, legal rate ${pct(l[l.length - 1][1])}. Maia (2020) reports ~51–53% top-1 for human-move prediction.`; }
+  if (st) { document.getElementById("full-title").textContent = `The full run: 52M parameters, ${kfmt(st.tokens_seen)} moves read`; const v = f["val/loss"] || [], t = f["val/top1"] || [], l = f["val/legal_rate"] || []; if (v.length) document.getElementById("full-caption").textContent = `Step ${st.step.toLocaleString()} of ${st.max_steps.toLocaleString()}. ${st.step >= st.max_steps ? "Final" : "Latest"} validation loss ${fmt(v[v.length - 1][1], 3)}, top-1 ${pct(t[t.length - 1][1])}, legal rate ${pct(l[l.length - 1][1])}. Maia (2020) reports ~51–53% top-1 for human-move prediction.`; }
   const snaps = DATA.full_legal_by_ply || []; const slider = document.getElementById("ply-step"); slider.max = Math.max(0, snaps.length - 1); if (+slider.value === 0 && snaps.length) slider.value = snaps.length - 1; renderPly();
 }
 function renderPly() {
@@ -965,7 +1016,7 @@ function renderPly() {
   if (!snaps.length) return pending(c, "Waiting for the full run");
   const i = +document.getElementById("ply-step").value, s = snaps[i], first = snaps[Math.min(1, snaps.length - 1)];
   const order = Object.keys(s.buckets); const mid = (k) => { const [a, b] = k.split(/[-+]/); return b ? (+a + +b) / 2 : +a + 20; };
-  lineChart(c, { series: [{ name: `step ${first.step}`, points: order.map(k => [mid(k), first.buckets[k]]), color: css("--muted"), dash: "4 3", markers: true }, { name: `step ${s.step}`, points: order.map(k => [mid(k), s.buckets[k]]), color: css("--accent"), markers: true, width: 3 }], xLabel: "ply (move number × 2)", yLabel: "legal rate", yMin: 0, yMax: 1, yFmt: (v) => pct(v, 0), xFmt: (v) => String(Math.round(v)) });
+  lineChart(c, { series: [{ name: `step ${first.step}`, points: order.map(k => [mid(k), first.buckets[k]]), color: css("--muted"), dash: "4 3", markers: true }, { name: `step ${s.step}`, points: order.map(k => [mid(k), s.buckets[k]]), color: css("--accent"), markers: true, width: 3 }], xLabel: "ply (half-moves since the start)", yLabel: "legal rate", yMin: 0, yMax: 1, yFmt: (v) => pct(v, 0), xFmt: (v) => String(Math.round(v)) });
   document.getElementById("ply-label").textContent = `step ${s.step.toLocaleString()}`;
   document.getElementById("ply-summary").innerHTML = `<table class="t">${order.map(k => `<tr><td>plies ${k}</td><td class="num">${pct(s.buckets[k])}</td></tr>`).join("")}</table>`;
 }
@@ -996,10 +1047,79 @@ function renderCosts() {
   document.getElementById("lessons").innerHTML = lessons.map(l => `<li>${l}</li>`).join("");
 }
 
+// ---------- attention (real weights) ----------
+let attPos = -1;
+function renderAttention() {
+  const A = DATA.attention, chart = document.getElementById("att-chart"), seq = document.getElementById("att-seq");
+  if (!A) return pending(chart, "Needs a checkpoint");
+  const L = document.getElementById("att-l"), H = document.getElementById("att-h");
+  L.max = A.maps.length - 1; H.max = A.maps[0].length - 1;
+  if (!L.dataset.init) { L.value = A.default[0]; H.value = A.default[1]; L.dataset.init = 1; }
+  const T = A.tokens.length; if (attPos < 0) attPos = T - 1;
+  const l = +L.value, hh = +H.value, row = A.maps[l][hh][attPos];
+  document.getElementById("att-lh").textContent = `layer ${l + 1}, head ${hh + 1}` + (l === A.default[0] && hh === A.default[1] ? " (the head picked for this slide)" : "");
+  seq.innerHTML = A.tokens.map((t, i) => `<span class="tok ${t.startsWith("<") ? "special" : ""}" data-i="${i}" style="cursor:pointer;${i === attPos ? "outline:2px solid var(--accent)" : ""};${i <= attPos ? `background:color-mix(in srgb, var(--accent) ${Math.round(100 * (row[i] || 0))}%, var(--accent-soft))` : "opacity:.35"}">${t.replace("<", "&lt;").replace(">", "&gt;")}</span>`).join("");
+  seq.querySelectorAll(".tok").forEach(el => el.onclick = () => { attPos = +el.dataset.i; renderAttention(); });
+  barChart(chart, row.map((w, i) => ({ label: `${i}: ${A.tokens[i]}`, value: w, color: i === attPos ? css("--blue") : css("--accent") })).slice(Math.max(0, attPos - 11)), { valueFmt: (v) => pct(v, 0), max: 1 });
+  const next = A.tokens[attPos + 1];
+  document.getElementById("att-caption").textContent = next ? `Reading from position ${attPos} (${A.tokens[attPos]}) to predict the next move, which was ${next}. Bars: how much of each earlier token this head reads.` : "Last position: this is where the model predicts the move after the game shown.";
+}
+
+// ---------- one block diagram ----------
+function renderBlock() {
+  const svg = document.getElementById("block-svg"); svg.innerHTML = "";
+  const ink = css("--ink"), acc = css("--accent"), soft = css("--accent-soft"), muted = css("--muted"), panel = css("--panel"), rule = css("--rule");
+  const X = 330;  // the residual stream
+  el("line", { x1: X, x2: X, y1: 372, y2: 22, stroke: acc, "stroke-width": 5 }, svg);
+  el("polygon", { points: `${X - 10},26 ${X + 10},26 ${X},8`, fill: acc }, svg);
+  el("text", { x: X + 14, y: 360, fill: acc, "font-size": 13, "font-weight": 600 }, svg).textContent = "residual";
+  el("text", { x: X + 14, y: 376, fill: acc, "font-size": 13, "font-weight": 600 }, svg).textContent = "stream";
+  const stage = (yBase, label, sub) => {  // branch off the stream, normalize, transform, add back
+    el("path", { d: `M${X} ${yBase} H 150 V ${yBase - 12}`, fill: "none", stroke: muted, "stroke-width": 1.5 }, svg);
+    el("rect", { x: 60, y: yBase - 42, width: 180, height: 30, rx: 5, fill: panel, stroke: rule }, svg);
+    el("text", { x: 150, y: yBase - 22, "text-anchor": "middle", fill: ink, "font-size": 13 }, svg).textContent = "normalize";
+    el("line", { x1: 150, x2: 150, y1: yBase - 42, y2: yBase - 54, stroke: muted, "stroke-width": 1.5 }, svg);
+    el("rect", { x: 40, y: yBase - 108, width: 220, height: 54, rx: 7, fill: soft, stroke: rule }, svg);
+    el("text", { x: 150, y: yBase - 84, "text-anchor": "middle", fill: ink, "font-size": 16, "font-weight": 600 }, svg).textContent = label;
+    el("text", { x: 150, y: yBase - 65, "text-anchor": "middle", fill: muted, "font-size": 12 }, svg).textContent = sub;
+    el("path", { d: `M260 ${yBase - 81} H ${X - 14}`, fill: "none", stroke: acc, "stroke-width": 2 }, svg);
+    el("circle", { cx: X, cy: yBase - 81, r: 13, fill: panel, stroke: acc, "stroke-width": 2 }, svg);
+    el("text", { x: X, y: yBase - 75, "text-anchor": "middle", fill: acc, "font-size": 18, "font-weight": 700 }, svg).textContent = "+";
+  };
+  stage(340, "look around", "attention: read earlier moves");
+  stage(180, "think", "MLP: each move on its own");
+  el("text", { x: 150, y: 372, "text-anchor": "middle", fill: muted, "font-size": 12 }, svg).textContent = "× 16 blocks, stacked upward";
+}
+
+// ---------- Elo curve ----------
+function renderEloCurve() {
+  const g = +document.getElementById("elo-gap").value, n = +document.getElementById("elo-n").value;
+  const E = (d) => 1 / (1 + 10 ** (-d / 400)); const s = E(g), se = Math.sqrt(s * (1 - s) / n) * 1.96;
+  const inv = (x) => -400 * Math.log10(1 / Math.min(.999, Math.max(.001, x)) - 1);
+  document.getElementById("elo-out").textContent = `gap ${g > 0 ? "+" : ""}${g} → expected score ${pct(s, 0)}; with ${n} games the measured score is within ±${pct(se, 0)} (95%), i.e. rating ±${Math.round((inv(s + se) - inv(s - se)) / 2)} Elo`;
+  const pts = []; for (let d = -800; d <= 800; d += 20) pts.push([d, E(d)]);
+  lineChart(document.getElementById("elo-curve"), { series: [{ name: "expected score", points: pts, color: css("--accent") }, { name: "you are here", points: [[g, s]], color: css("--blue"), markers: true }], xLabel: "your rating minus opponent's", yLabel: "expected score", yMin: 0, yMax: 1, yFmt: (v) => pct(v, 0), xFmt: (v) => String(Math.round(v)) });
+}
+
+// ---------- learn-more links ----------
+const LINK_TOPICS = { "What a language model does": ["lm_basics", "build_gpt"], "Words we'll use": ["lm_basics"], "Tokens: text vs chess": ["tokenization"], "Problem statement": ["chess_lm"], "Tokenization": ["uci_lichess", "chess_lm"], "Elo markers": ["chess_lm"], "Data pipeline": ["data_pipeline", "uci_lichess"], "Game length and batching": ["data_pipeline"], "Attention, intuitively": ["attention"], "Causal attention and the loss mask": ["attention"], "One block": ["transformer_block"], "Architecture": ["transformer_block", "build_gpt"], "Modern block vs GPT-2": ["modern_block"], "RMSNorm": ["rmsnorm"], "SwiGLU": ["swiglu"], "RoPE": ["rope"], "The training loop": ["training_loop"], "Training recipe": ["training_loop", "scaling"], "Scale up gradually": ["testing_ml"], "Validating correctness": ["testing_ml"], "Bugs caught early": ["testing_ml"], "CPU dev run": ["build_gpt"], "Learning-rate sweeps": ["lr_sweeps"], "GPU smoke test": ["testing_ml"], "Monitoring": ["monitoring"], "Self-play samples": ["world_models"], "Full run: loss and accuracy": ["chess_lm"], "Legal rate by game phase": ["world_models"], "Elo in one slide": ["elo"], "Elo ladder": ["elo"], "Strength vs conditioned Elo": ["chess_lm"], "Next steps": ["world_models", "chess_lm"] };
+function addLinks() {
+  const links = DATA.links || {};
+  for (const sl of slides) {
+    const keys = LINK_TOPICS[sl.dataset.title] || []; const items = keys.flatMap(k => (links[k] || []).slice(0, 2)).slice(0, 3);
+    if (!items.length || sl.querySelector(".learn")) continue;
+    const d = h("div", { class: "learn" }, "Learn more: " + items.map(i => `<a href="${i.url}" target="_blank" rel="noopener">${i.title}</a>`).join(" · ")); sl.appendChild(d);
+  }
+  const box = document.getElementById("reading-list"); if (!box) return;
+  const names = { lm_basics: "Language models", build_gpt: "Build a GPT from scratch", tokenization: "Tokenization", chess_lm: "Chess language models", uci_lichess: "UCI notation and Lichess data", data_pipeline: "Data pipelines", attention: "Attention", transformer_block: "The transformer block", modern_block: "Modern (LLaMA-style) blocks", rmsnorm: "Normalization", swiglu: "SwiGLU", rope: "RoPE", training_loop: "Training loop and optimizers", lr_sweeps: "Learning-rate sweeps", scaling: "Scaling laws", testing_ml: "Testing and debugging training", monitoring: "Monitoring", world_models: "World models and probing", elo: "Elo and Stockfish" };
+  const keys = Object.keys(names).filter(k => (links[k] || []).length);
+  box.innerHTML = keys.length ? keys.map(k => `<div><h3 style="font-size:1.25cqw">${names[k]}</h3>${links[k].map(i => `<p class="small" style="font-size:1.02cqw!important"><a href="${i.url}" target="_blank" rel="noopener">${i.title}</a> <span class="muted">· ${i.kind} · ${i.why}</span></p>`).join("")}</div>`).join("") : `<div class="pending">Reading list is being compiled</div>`;
+}
+
 // ---------- navigation ----------
 const slides = [...document.querySelectorAll(".slide")]; let cur = 0;
 const jump = document.getElementById("jump"); slides.forEach((s, i) => jump.appendChild(new Option(`${i + 1}. ${s.dataset.title}`, i)));
-const renderers = { "Title": initTitle, "What a language model does": renderNextMove, "Tokenization": () => renderVocab(), "Elo markers": renderElo, "Data pipeline": renderFunnel, "Game length and batching": renderPad, "Architecture": renderArch, "RMSNorm": renderNorm, "SwiGLU": renderAct, "RoPE": renderRope, "Causal attention and the loss mask": () => renderMask(), "Training recipe": renderRecipe, "Scale up gradually": renderSteps, "CPU dev run": renderDev, "Learning-rate sweeps": renderSweeps, "GPU smoke test": renderSmoke, "Monitoring": renderStatus, "Self-play samples": renderSamples, "Full run: loss and accuracy": renderFull, "Legal rate by game phase": renderFull, "Elo ladder": renderLadder, "Strength vs conditioned Elo": renderCond, "Cost and lessons": renderCosts };
+const renderers = { "Title": initTitle, "What a language model does": renderNextMove, "Tokenization": () => renderVocab(), "Elo markers": renderElo, "Data pipeline": renderFunnel, "Game length and batching": renderPad, "Architecture": renderArch, "RMSNorm": renderNorm, "SwiGLU": renderAct, "RoPE": renderRope, "Causal attention and the loss mask": () => renderMask(), "Training recipe": renderRecipe, "Scale up gradually": renderSteps, "CPU dev run": renderDev, "Learning-rate sweeps": renderSweeps, "GPU smoke test": renderSmoke, "Monitoring": renderStatus, "Self-play samples": renderSamples, "Full run: loss and accuracy": renderFull, "Legal rate by game phase": renderFull, "Elo ladder": renderLadder, "Attention, intuitively": renderAttention, "One block": renderBlock, "Elo in one slide": renderEloCurve, "Strength vs conditioned Elo": renderCond, "Cost and lessons": renderCosts };
 function show(i) { cur = Math.max(0, Math.min(slides.length - 1, i)); slides.forEach((s, j) => s.classList.toggle("active", j === cur)); jump.value = cur; document.getElementById("count").textContent = `${cur + 1} / ${slides.length}`; try { history.replaceState(null, "", "#s" + (cur + 1)); } catch (e) {} (renderers[slides[cur].dataset.title] || (() => {}))(); }
 document.getElementById("prev").onclick = () => show(cur - 1); document.getElementById("next").onclick = () => show(cur + 1); jump.onchange = () => show(+jump.value);
 document.addEventListener("keydown", (e) => { if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return; if (e.key === "ArrowRight" || e.key === "PageDown" || e.key === " ") { e.preventDefault(); show(cur + 1); } if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); show(cur - 1); } });
@@ -1012,6 +1132,9 @@ document.getElementById("rope-shift").onclick = () => { const m = document.getEl
 ["lr-warm", "lr-min"].forEach(id => document.getElementById(id).oninput = renderRecipe);
 document.getElementById("ply-step").oninput = renderPly;
 document.getElementById("smp-step").oninput = renderSamples;
+["att-l", "att-h"].forEach(id => document.getElementById(id).oninput = renderAttention);
+["elo-gap", "elo-n"].forEach(id => document.getElementById(id).oninput = renderEloCurve);
+addLinks();
 window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => show(cur));
 new MutationObserver(() => show(cur)).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 const start = parseInt((location.hash.match(/^#s(\d+)$/) || [])[1] || "1", 10) - 1; show(isNaN(start) ? 0 : start);

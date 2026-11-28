@@ -118,6 +118,68 @@ def samples(run: str) -> list[dict[str, object]]:
     return out
 
 
+def attention_demo(checkpoint: str | None) -> dict[str, object] | None:
+    """Real attention weights of every head on the demo game, for the attention slide.
+
+    Also picks a "default" head: the one that, when predicting the next move, looks most
+    at the earlier move that last *arrived* on the square the next move starts from
+    (i.e. "where did the piece I am about to move come from?").
+    """
+    if not checkpoint or not Path(checkpoint).exists():
+        return None
+    import math
+    from typing import cast
+
+    import torch
+
+    from chessgpt.model import Block, apply_rope
+    from chessgpt.play import load_model
+
+    model, vocab = load_model(checkpoint)
+    moves = DEMO_GAME.split()
+    ids = [vocab.bos_id, vocab.white_elo_id(2000), vocab.black_elo_id(2000)]
+    ids += [vocab.token_to_id[m] for m in moves]
+    tokens = ["<bos>", "<W:2000>", "<B:2000>", *moves]
+    x = model.embed(torch.tensor([ids]))
+    cos, sin = model.get_buffer("rope_cos"), model.get_buffer("rope_sin")
+    T = len(ids)
+    causal = torch.ones(T, T, dtype=torch.bool).tril()
+    maps = []  # [layer][head] -> T x T (lower triangle)
+    with torch.no_grad():
+        for module in model.blocks:
+            blk = cast(Block, module)
+            h = blk.attn_norm(x)
+            C = h.shape[-1]
+            nh = blk.attn.n_head
+            q, k, _ = blk.attn.qkv(h).split(C, dim=-1)
+            q, k = (t.view(1, T, nh, C // nh).transpose(1, 2) for t in (q, k))
+            q, k = apply_rope(q, cos, sin), apply_rope(k, cos, sin)
+            att = (q @ k.transpose(-1, -2)) / math.sqrt(C // nh)
+            att = att.masked_fill(~causal, float("-inf")).softmax(-1)[0]
+            maps.append(att)
+            x = blk(x, cos, sin)
+    # score heads: attention from the position before move t+1 to the move that last
+    # landed on that move's from-square
+    best, best_score = (0, 0), -1.0
+    for li, att in enumerate(maps):
+        for hi in range(att.shape[0]):
+            total, n = 0.0, 0
+            for t in range(1, len(moves)):
+                src = moves[t][:2]
+                prev = [j for j in range(t) if moves[j][2:4] == src]
+                if prev:
+                    total += float(att[hi, 2 + t, 3 + prev[-1]])
+                    n += 1
+            score = total / max(n, 1)
+            if score > best_score:
+                best, best_score = (li, hi), score
+    rows = [
+        [[[round(float(v), 3) for v in att[h, i, : i + 1]] for i in range(T)] for h in range(att.shape[0])]
+        for att in maps
+    ]
+    return {"tokens": tokens, "maps": rows, "default": list(best), "default_score": round(best_score, 3)}
+
+
 def load_json(path: Path) -> object:
     return json.loads(path.read_text()) if path.exists() else None
 
@@ -170,9 +232,11 @@ def main() -> None:
         "full_status": load_json(RUNS / args.full_run / "status.json"),
         "full_legal_by_ply": legal_by_ply(args.full_run),
         "samples": samples(args.full_run) or samples("smoke_full"),
+        "attention": attention_demo(args.checkpoint),
         "ladder": load_json(RUNS / "ladder/ladder.json"),
         "ladder_cond": load_json(RUNS / "ladder/cond.json"),
         "costs": load_json(RUNS / "costs.json"),
+        "links": load_json(ROOT / "docs/lecture/links.json"),
     }
     html = TEMPLATE.read_text()
     marker_start, marker_end = "/*DATA*/", "/*END*/"
