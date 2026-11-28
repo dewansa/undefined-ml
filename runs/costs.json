@@ -1,14 +1,43 @@
 {
  "method": "hourly price from the Runpod API `cost` field x uptime from API timestamps (billing read was not permitted for this API key)",
  "items": [
-  {"name": "CPU pod cpu3c 16 vCPU ($0.48/h): download + preprocessing", "hours": 1.15, "usd": 0.55},
-  {"name": "H100 SXM ($4.39/h): waiting for data (pod created early)", "hours": 0.52, "usd": 2.27},
-  {"name": "H100: smoke test + LR sweeps", "hours": 0.35, "usd": 1.54},
-  {"name": "H100: full run (79.8 min training + eval, export)", "hours": 1.34, "usd": 5.88},
-  {"name": "H100: Elo ladders (incl. one failed start and restart)", "hours": 0.15, "usd": 0.66},
-  {"name": "Network volume 60 GB (estimate, about $0.01/h)", "hours": 2.6, "usd": 0.03}
+  {
+   "name": "CPU pod cpu3c 16 vCPU ($0.48/h): download + preprocessing",
+   "hours": 1.15,
+   "usd": 0.55
+  },
+  {
+   "name": "H100 SXM ($4.39/h): waiting for data (pod created early)",
+   "hours": 0.52,
+   "usd": 2.27
+  },
+  {
+   "name": "H100: smoke test + LR sweeps",
+   "hours": 0.35,
+   "usd": 1.54
+  },
+  {
+   "name": "H100: full run (79.8 min training + eval, export)",
+   "hours": 1.34,
+   "usd": 5.88
+  },
+  {
+   "name": "H100: Elo ladders (incl. one failed start and restart)",
+   "hours": 0.15,
+   "usd": 0.66
+  },
+  {
+   "name": "Network volume 60 GB (estimate, about $0.01/h)",
+   "hours": 2.6,
+   "usd": 0.03
+  },
+  {
+   "name": "CPU pod 2 vCPU ($0.06/h): checkpoint download server before the lecture",
+   "hours": 3.79,
+   "usd": 0.23
+  }
  ],
- "total": 10.93,
+ "total": 11.16,
  "budget": 30,
  "note": "Estimate: price x uptime. The network volume is kept (data + checkpoints) and keeps billing a few dollars per month until deleted.",
  "prep": "$0.55",

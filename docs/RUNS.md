@@ -13,7 +13,7 @@ in the Runpod console under Billing.
 | Network volume `chessgpt-stage1` | `pdamjqxolm` | 60 GB, HIGH_PERFORMANCE | not returned by the API; standard Runpod rate is on the order of $0.01/h for 60 GB (estimate) | US-CA-2 | 09:38 | kept (holds data, checkpoints) |
 | CPU pod `chessgpt-dataprep` | `n9i1kgsx702ge3` | cpu3c, 16 vCPU, 32 GB | $0.48/h | US-CA-2 | 09:38:48 | stopped 10:47:50, terminated 12:16 |
 | GPU pod `chessgpt-h100` | `u0g8b6u0i1780c` | 1× H100 80GB HBM3 (SXM), 16 vCPU | $4.39/h | US-CA-2 | 09:54:37 | terminated 12:16:05 |
-| CPU pod `chessgpt-fileserver` | `2lsbx6lyfxq2mn` | cpu3c, 2 vCPU; serves `/workspace/public` so the owner can download the checkpoint | $0.06/h | US-CA-2 | 15:43:18 | scheduled for termination after the lecture (19:30 UTC) |
+| CPU pod `chessgpt-fileserver` | `2lsbx6lyfxq2mn` | cpu3c, 2 vCPU; serves `/workspace/public` so the owner can download the checkpoint | $0.06/h | US-CA-2 | 15:43:18 | terminated 19:30:3x (verified: list-pods empty) |
 
 ## Runs
 
@@ -47,7 +47,8 @@ Checkpoints and TensorBoard files on the network volume `pdamjqxolm` (not in git
 | 12:16 | CPU pod (09:38:48–10:47:50 running) | 1.15 | 0.55 |
 | 12:16 | H100 pod (09:54:37–12:16:05): 31 min waiting for data, 21 min smoke + sweeps, 80 min full run + export, 9 min ladders and one restart | 2.36 | 10.35 |
 | 12:16 | Network volume, 60 GB (estimate) | 2.6 | ≈ 0.03 |
-| | **Total (estimate, budget $30)** | | **≈ $10.93** |
+| 19:30 | CPU file-server pod (15:43:18–19:30:3x) for the checkpoint download | 3.79 | 0.23 |
+| | **Total (estimate, budget $30)** | | **≈ $11.16** |
 
 All pods are terminated (list-pods returned none at 12:16 UTC). The network volume is kept
 until the owner decides; it keeps billing a few dollars per month.

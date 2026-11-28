@@ -117,7 +117,7 @@ token:
 
 ## Total cost
 
-**≈ $10.93 of the $30 budget** (estimate from price × uptime; billing data was not
+**≈ $11.16 of the $30 budget** (estimate from price × uptime; billing data was not
 readable with this API key):
 
 | Item | $ |
@@ -128,6 +128,7 @@ readable with this API key):
 | H100 full run | 5.88 |
 | H100 ladders | 0.66 |
 | Network volume | ≈ 0.03 |
+| CPU pod serving the checkpoint download (3.8 h) | 0.23 |
 
 The network volume (data and checkpoints) is still allocated.
 
